@@ -25,6 +25,20 @@ _WORD = re.compile(r"[A-Za-z0-9]+(?:'[A-Za-z]+)?")
 _NUM = re.compile(r"\d+(?:[.,]\d+)*")
 
 
+_NUMWORDS = {w: str(i) for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
+del _NUMWORDS["one"]  # "one" is mostly a pronoun ("which one is better"); treating it as a number over-blocks paraphrases
+_NUMWORDS.update({"thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70", "eighty": "80",
+                  "ninety": "90", "hundred": "100", "thousand": "1000"})
+
+
+def _numbers(text: str) -> set[str]:
+    """Digits and spelled-out numbers normalised to one form: 'three' == '3', but 'five' != 'ten'."""
+    nums = {n.replace(",", "") for n in _NUM.findall(text)}
+    nums |= {_NUMWORDS[w] for w in re.findall(r"[a-z]+", text.lower()) if w in _NUMWORDS}
+    return nums
+
+
 def _words(text: str) -> list[str]:
     return [re.sub(r"'s$", "", w) for w in _WORD.findall(text)]
 
@@ -66,7 +80,7 @@ def _intent_flip(la: set[str], lb: set[str]) -> bool:
 
 def lexical_guard(a: str, b: str) -> bool:
     """True if the two prompts agree on numbers, negation, named entities and (known) antonym intent."""
-    if set(_NUM.findall(a)) != set(_NUM.findall(b)):
+    if _numbers(a) != _numbers(b):
         return False
     wa, wb = _words(a), _words(b)
     na = {w.lower().replace("'", "") for w in wa} & _NEG

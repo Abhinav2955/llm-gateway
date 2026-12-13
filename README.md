@@ -107,6 +107,16 @@ The cheap route matched the large model's accuracy at ~9% of the accounted cost.
 ## Verification
 Verified: 38 tests, eval gate, real-process streaming, two instances sharing real Redis + Postgres, LiteLLM benchmark, and the live deployment above (real Groq calls, fastembed, Render, Neon). Not verified: Cerebras/Gemini/OpenRouter providers, the Grafana dashboard rendering, and the optional promptfoo config.
 
+## Semantic cache accuracy (real embedder)
+Measured with `python -m eval.cache_quality --embedder fastembed --threshold 0.90` on 73 labelled prompt pairs (35 true paraphrases, 38 hard negatives such as entity swaps, number changes, negation and antonyms), using ONNX `all-MiniLM-L6-v2`:
+
+| | Precision | Recall | Wrong answers served |
+|---|---:|---:|---:|
+| Embedding similarity only | 90.6% | 82.9% | 3 of 38 (7.9%) |
+| + lexical guard | 96.7% | 82.9% | 1 of 38 (2.6%) |
+
+The guard cut wrong-answer risk by two thirds at no recall cost. The remaining wrong answer is a direction swap ("10 kilometers to miles" vs "10 miles to kilometers"): same words, opposite meaning, similarity above 0.98 at every threshold, so neither the threshold nor the guard can catch it. Caveat: the guard's antonym list was written after seeing these pairs, so the gain is partly in-sample; a held-out set would likely show a smaller gain. 73 pairs is small.
+
 ## Limits / next steps
 Semantic index is in-process (per instance; use RedisVL/pgvector to share it); counters reset on restart without Redis; no Alembic migrations (`create_all`); the lexical guard is English-only and heuristic; cascade is non-streaming only; tool-calling and multimodal requests bypass the cache.
 

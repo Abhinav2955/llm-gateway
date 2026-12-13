@@ -125,3 +125,11 @@ def test_embedder_falls_back_when_fastembed_missing():
     from gateway.embedder import make_embedder
 
     assert make_embedder("fastembed", "does/not-exist").name in ("hash", "fastembed")
+
+
+def test_guard_number_words():
+    assert not lexical_guard("List five fruits", "List ten fruits")
+    assert lexical_guard("List three benefits of exercise", "Give me 3 benefits of exercise")
+    assert lexical_guard("Which one is better, tea or coffee?", "Which is better, tea or coffee?")
+    assert not lexical_guard("What is 1,000 plus 5?", "What is 1,000 plus 6?")
+    assert lexical_guard("What is 1,000 plus 5?", "what is 1000 plus 5")
