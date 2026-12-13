@@ -1,0 +1,2 @@
+# Optional: real semantic embeddings (ONNX, CPU-only, no torch). ~100 MB RAM.
+fastembed>=0.3

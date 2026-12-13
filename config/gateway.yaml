@@ -1,0 +1,47 @@
+# Production config. Providers without their API-key env var set are skipped automatically,
+# so the same file works with 1..N free keys. MODEL IDS DRIFT: verify against each provider's docs before deploy.
+# price_in/price_out = *accounting* USD per 1M tokens (paid-equivalent), used for cost / savings dashboards.
+
+providers:
+  - {name: groq,       base_url: "https://api.groq.com/openai/v1",                       api_key_env: GROQ_API_KEY}
+  - {name: cerebras,   base_url: "https://api.cerebras.ai/v1",                          api_key_env: CEREBRAS_API_KEY}
+  - {name: gemini,     base_url: "https://generativelanguage.googleapis.com/v1beta/openai", api_key_env: GEMINI_API_KEY, stream_usage: false}
+  - {name: openrouter, base_url: "https://openrouter.ai/api/v1",                        api_key_env: OPENROUTER_API_KEY}
+
+routes:
+  - name: fast            # latency-first: hedge the primary against a second provider
+    strategy: hedge
+    hedge_after_ms: 1200
+    description: "Small model, hedged across providers for tail latency"
+    targets:
+      - {provider: groq,     model: llama-3.1-8b-instant, price_in: 0.05, price_out: 0.08}
+      - {provider: cerebras, model: llama3.1-8b,          price_in: 0.05, price_out: 0.08}
+      - {provider: gemini,   model: gemini-2.5-flash-lite, price_in: 0.10, price_out: 0.40}
+
+  - name: smart           # quality-first: plain failover chain
+    strategy: fallback
+    description: "Large model with provider failover"
+    targets:
+      - {provider: groq,       model: llama-3.3-70b-versatile, price_in: 0.59, price_out: 0.79}
+      - {provider: openrouter, model: "meta-llama/llama-3.3-70b-instruct:free", price_in: 0.59, price_out: 0.79}
+
+  - name: auto            # cost-first cascade: cheap model, escalate if the answer fails validation
+    strategy: cascade
+    description: "Cheap model first; escalates to the large model on empty/truncated/unsure answers"
+    targets:
+      - {provider: groq, model: llama-3.1-8b-instant,    price_in: 0.05, price_out: 0.08}
+      - {provider: groq, model: llama-3.3-70b-versatile, price_in: 0.59, price_out: 0.79}
+
+cache:
+  semantic_threshold: 0.90
+  embedder: hash            # set "fastembed" in prod once the model fits in RAM (see README)
+  embedder_model: sentence-transformers/all-MiniLM-L6-v2
+
+limits:
+  default_rpm: 30
+  default_daily_tokens: 200000
+  default_daily_usd: 1.0
+  demo_route: auto
+
+resilience:
+  max_attempts: 3

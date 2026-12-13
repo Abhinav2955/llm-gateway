@@ -1,0 +1,75 @@
+{
+  "cache_quality": {
+    "with_guard": {
+      "threshold": 0.9,
+      "guard": true,
+      "tp": 0,
+      "fp": 0,
+      "fn": 35,
+      "tn": 38,
+      "precision": 1.0,
+      "recall": 0.0,
+      "false_positive_rate": 0.0
+    },
+    "without_guard": {
+      "threshold": 0.9,
+      "guard": false,
+      "tp": 0,
+      "fp": 1,
+      "fn": 35,
+      "tn": 37,
+      "precision": 0.0,
+      "recall": 0.0,
+      "false_positive_rate": 0.0263
+    },
+    "guard_only": {
+      "threshold": 0.5,
+      "guard": true,
+      "tp": 34,
+      "fp": 8,
+      "fn": 1,
+      "tn": 30,
+      "precision": 0.8095,
+      "recall": 0.9714,
+      "false_positive_rate": 0.2105
+    }
+  },
+  "e2e": {
+    "overhead": {
+      "direct_p50_ms": 0.436,
+      "direct_p95_ms": 0.644,
+      "gateway_miss_p50_ms": 1.181,
+      "gateway_miss_p95_ms": 1.842,
+      "overhead_p50_ms": 0.744,
+      "overhead_p95_ms": 1.199,
+      "gateway_hit_p50_ms": 0.539,
+      "gateway_hit_p95_ms": 0.74
+    },
+    "cache": {
+      "requests": 180,
+      "hit_rate": 0.8333,
+      "cost_avoided_pct": 55.9
+    },
+    "resilience": {
+      "requests": 300,
+      "gateway_success_rate": 1.0,
+      "direct_success_rate": 0.65,
+      "p95_ms": 1.88
+    },
+    "hedge": {
+      "primary_latency_ms": 1500,
+      "hedge_after_ms": 150,
+      "p50_ms": 156.7,
+      "p95_ms": 166.4
+    },
+    "cascade": {
+      "requests": 30,
+      "valid_answer_rate": 1.0
+    },
+    "singleflight": {
+      "concurrent": 50,
+      "upstream_calls": 1,
+      "all_ok": true
+    }
+  }
+}

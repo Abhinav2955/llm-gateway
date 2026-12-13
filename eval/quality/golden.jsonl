@@ -1,0 +1,24 @@
+{"id":"mul","prompt":"What is 17 * 23? Reply with just the number.","checks":[{"type":"number","value":391}]}
+{"id":"jp","prompt":"What is the capital of Japan? One word.","checks":[{"type":"contains_any","values":["tokyo"]}]}
+{"id":"pong","prompt":"Reply with exactly the word: pong","checks":[{"type":"regex","pattern":"^\\W*pong\\W*$"}]}
+{"id":"json1","prompt":"Return a JSON object with keys name and age for a person named Asha aged 30. Output only JSON.","checks":[{"type":"json_keys","keys":["name","age"]}]}
+{"id":"gold","prompt":"What is the chemical symbol for gold?","checks":[{"type":"regex","pattern":"\\bAu\\b"}]}
+{"id":"sqrt","prompt":"What is the square root of 81? Just the number.","checks":[{"type":"number","value":9}]}
+{"id":"mars","prompt":"Which planet is known as the Red Planet?","checks":[{"type":"contains_any","values":["mars"]}]}
+{"id":"rev","prompt":"Spell the word 'cache' backwards. Output only the result.","checks":[{"type":"contains_any","values":["ehcac"]}]}
+{"id":"es","prompt":"Translate 'thank you' to Spanish. One or two words.","checks":[{"type":"contains_any","values":["gracias"]}]}
+{"id":"leap","prompt":"How many days are in a leap year? Number only.","checks":[{"type":"number","value":366}]}
+{"id":"colors","prompt":"List three primary colors of light or paint, comma separated.","checks":[{"type":"contains_at_least","values":["red","blue","yellow","green"],"n":2}]}
+{"id":"http","prompt":"What does HTTP stand for?","checks":[{"type":"contains_all","values":["hypertext","transfer","protocol"]}]}
+{"id":"bsearch","prompt":"What is the time complexity of binary search? Answer briefly.","checks":[{"type":"regex","pattern":"log"}]}
+{"id":"c2f","prompt":"Convert 100 degrees Celsius to Fahrenheit. Number only.","checks":[{"type":"number","value":212}]}
+{"id":"austen","prompt":"Who wrote 'Pride and Prejudice'?","checks":[{"type":"contains_any","values":["austen"]}]}
+{"id":"short","prompt":"Write one sentence about the ocean in at most 15 words.","checks":[{"type":"max_words","value":18},{"type":"contains_any","values":["ocean","sea","water","wave"]}]}
+{"id":"prime","prompt":"Is 97 a prime number? Answer yes or no.","checks":[{"type":"regex","pattern":"^\\W*yes"}]}
+{"id":"pow","prompt":"What is 2 to the power of 10? Number only.","checks":[{"type":"number","value":1024}]}
+{"id":"pyhello","prompt":"Give a Python one-liner that prints hello world.","checks":[{"type":"contains_all","values":["print","hello"]}]}
+{"id":"antonym","prompt":"What is the opposite of 'increase'? One word.","checks":[{"type":"contains_any","values":["decrease","reduce","decline","diminish"]}]}
+{"id":"sort","prompt":"Sort these numbers ascending, comma separated: 5, 2, 9, 1","checks":[{"type":"regex","pattern":"1\\s*,\\s*2\\s*,\\s*5\\s*,\\s*9"}]}
+{"id":"h2o","prompt":"What is the chemical formula of water?","checks":[{"type":"contains_any","values":["h2o","h₂o"]}]}
+{"id":"ice","prompt":"In one word, what do we call frozen water?","checks":[{"type":"contains_any","values":["ice"]}]}
+{"id":"json2","prompt":"Return JSON with key 'items' holding an array of the numbers 1, 2, 3. Output only JSON.","checks":[{"type":"json_keys","keys":["items"]}]}

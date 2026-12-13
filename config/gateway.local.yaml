@@ -1,0 +1,25 @@
+# Local dev / CI / benchmarks: everything points at the mock upstream (uvicorn gateway.mock_upstream:app --port 9001).
+providers:
+  - {name: mock,  base_url: "${MOCK_URL:-http://127.0.0.1:9001}/v1"}
+  - {name: mock2, base_url: "${MOCK_URL:-http://127.0.0.1:9001}/v1"}
+routes:
+  - {name: fast, strategy: fallback, targets: [{provider: mock, model: mock, price_in: 0.05, price_out: 0.08}]}
+  - name: resilient
+    strategy: fallback
+    targets:
+      - {provider: mock,  model: mock-flaky-40, price_in: 0.05, price_out: 0.08}
+      - {provider: mock2, model: mock,          price_in: 0.05, price_out: 0.08}
+  - name: hedged
+    strategy: hedge
+    hedge_after_ms: 150
+    adaptive_hedge: false
+    targets:
+      - {provider: mock,  model: mock-slow-1500, price_in: 0.05, price_out: 0.08}
+      - {provider: mock2, model: mock,           price_in: 0.05, price_out: 0.08}
+  - name: auto
+    strategy: cascade
+    targets:
+      - {provider: mock,  model: mock-unsure, price_in: 0.05, price_out: 0.08}
+      - {provider: mock2, model: mock,        price_in: 0.59, price_out: 0.79}
+cache: {semantic_threshold: 0.88}
+limits: {default_rpm: 100000, default_daily_tokens: 1000000000, default_daily_usd: 100000, demo_route: auto, demo_ip_rpm: 1000, demo_ip_daily: 100000, demo_global_rpm: 100000}

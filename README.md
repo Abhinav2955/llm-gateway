@@ -1,0 +1,102 @@
+# LLM Gateway
+
+OpenAI-compatible gateway that sits in front of LLM providers and adds **caching, routing, resilience, cost control, guardrails and observability** — with an **eval gate in CI** that blocks regressions.
+
+Live demo: `https://<your-service>.onrender.com` (UI with playground + live stats) · API docs: `/docs` · Metrics: `/metrics`
+
+```mermaid
+flowchart LR
+  C[Client / OpenAI SDK] --> A[Auth + rate limit + budget]
+  A --> G[PII / secret masking]
+  G --> E{Exact cache}
+  E -- hit --> R[Response]
+  E -- miss --> S{Semantic cache<br/>embedding + lexical guard}
+  S -- hit --> R
+  S -- miss --> F[Singleflight]
+  F --> RT[Router: fallback / hedge / cascade<br/>circuit breakers, retry budget]
+  RT --> P1[Groq] & P2[Cerebras] & P3[Gemini] & P4[OpenRouter]
+  RT --> R
+  R --> U[(Usage log: Postgres)]
+  R --> M[Prometheus / OTel traces]
+```
+
+## Features
+| Area | What it does |
+|---|---|
+| Cache | Exact (sha256, tenant-isolated) + semantic (embedding NN in a partition of tenant/route/system-prompt/sampling). A **lexical guard** (numbers, negation, named entities, antonyms) must agree before a semantic hit is served. Streaming responses are cached and replayed as SSE |
+| Cost | Per-key daily token/USD budgets, `max_tokens` clamp, cascade routing (cheap model first, escalate on empty/truncated/unsure/invalid-JSON), singleflight (N identical concurrent requests → 1 upstream call), cost + cost-avoided accounting |
+| Latency | Hedged requests (adaptive delay = observed p95), streaming passthrough with TTFT metric, cache hits in ~1 ms |
+| Reliability | Provider fallback chains, circuit breakers (half-open probe), retry budget (no retry storms), per-attempt cap, fail-open Redis, DB-down tolerant auth (bootstrap key) |
+| Safety | PII/secret masking before anything leaves the gateway or enters a cache (email, India phone/Aadhaar/PAN, Luhn-valid cards, API keys) |
+| Ops | Prometheus metrics + Grafana dashboard, OTel traces (`gen_ai.*`), `/public/stats`, per-request `x-gateway-*` headers, usage log in Postgres |
+| Quality | Unit/integration tests (38), **eval gate** (cache safety, overhead, failover, hedge, cascade, singleflight), live answer-quality runner |
+
+## Quickstart (local, no API keys — uses a mock upstream)
+```powershell
+python -m venv .venv ; .venv\Scripts\activate
+pip install -r requirements-dev.txt
+# terminal 1
+uvicorn gateway.mock_upstream:app --port 9001
+# terminal 2
+$env:CONFIG_PATH="config/gateway.local.yaml"; $env:BOOTSTRAP_KEY="gw_local"
+uvicorn gateway.app:app_factory --factory --port 8080
+```
+Open http://localhost:8080, or:
+```bash
+curl -s localhost:8080/v1/chat/completions -H "Authorization: Bearer gw_local" -H "Content-Type: application/json" \
+  -d '{"model":"fast","messages":[{"role":"user","content":"hello"}]}' -D-
+```
+Full stack (Postgres, Redis, Prometheus, Grafana): `docker compose up --build` → UI :8080, Grafana :3000 (dashboard "LLM Gateway").
+
+Works with the OpenAI SDK: `OpenAI(base_url="http://localhost:8080/v1", api_key="gw_local")`.
+
+## Deploy (free, no card): Render + Neon
+1. **Neon**: create a project → copy the connection string (`postgresql://…?sslmode=require`).
+2. **Provider keys** (any subset): Groq, Cerebras, Google AI Studio (Gemini), OpenRouter. Verify the model IDs in `config/gateway.yaml` against each provider's docs — they drift.
+3. Push this repo to GitHub → Render → **New → Blueprint** → select the repo (`render.yaml`).
+4. Set env vars in Render: `DATABASE_URL`, `BOOTSTRAP_KEY` (`gw_` + long random string), `ADMIN_KEY`, and the provider keys.
+5. Open the service URL. Check `/public/stats`: `providers[*].configured` should be true for the keys you set; `config.embedder_active` and `peak_rss_mb` tell you whether the embedding model fits in the 512 MB instance. If it OOMs, set `EMBEDDER=hash`.
+6. **Keep it awake**: free instances sleep after 15 min idle (~1 min cold start). Add an uptime monitor (cron-job.org / UptimeRobot) hitting `/healthz` every 10 min, or set the repo variable `GATEWAY_URL` to use `.github/workflows/keepalive.yml`. One always-on service fits Render's 750 free hours/month.
+7. Create tenant keys: `curl -X POST $URL/admin/keys -H "Authorization: Bearer $ADMIN_KEY" -d '{"name":"alice","rpm":30}'`.
+
+Notes: the public `/demo/chat` is rate-limited per IP and globally so strangers can't burn your free-tier quotas. Neon scales to zero when idle; usage writes are batched in the background so a cold DB is never on the request path. Rate-limit/budget counters are in memory unless `REDIS_URL` is set (they reset on restart).
+
+## Evals and the CI gate
+```bash
+python -m eval.gate                                   # cache safety, overhead, failover, hedge, cascade, singleflight
+python -m eval.cache_quality --embedder fastembed --sweep   # choose the semantic threshold with the REAL embedder
+python -m eval.quality.run_quality --base-url $URL --key $KEY --routes fast,smart,auto   # live answer quality + cascade efficiency
+```
+`.github/workflows/ci.yml` runs lint + tests + the gate on every PR; thresholds live in `eval/thresholds.yaml`.
+
+## Measured results (all reproducible; read the caveats)
+In-process eval (mock upstream, `python -m eval.gate`):
+
+| Metric | Result |
+|---|---|
+| Gateway overhead per cache-miss request | p50 0.89 ms, p95 1.10 ms |
+| Cache-hit latency | p50 0.41 ms (vs ~1.3 ms miss path with zero-latency upstream) |
+| Success rate, 40%-flaky primary | 100% via gateway vs 65% direct |
+| Hedge vs a 1500 ms primary (hedge after 150 ms) | p95 154 ms |
+| 50 identical concurrent requests | 1 upstream call |
+| Skewed repeated workload (180 req) | 83% hit rate, 56% accounted cost avoided |
+| Guard alone, if embeddings say "identical" | blocks 79% of hard negatives, wrongly blocks 1/35 paraphrases |
+
+Load test (`bash bench/run_bench.sh`: Locust, 20 users, 15 s, 50 ms mock upstream, **one shared vCPU running load generator + mock + gateway**):
+
+| target | req/s | p50 ms | p95 ms |
+|---|---:|---:|---:|
+| direct to upstream | 387 | 51 | 53 |
+| this gateway, cache miss | 329 | 58 | 79 |
+| LiteLLM proxy (default config, 1 worker) | 58 | 360 | 410 |
+| this gateway, cache hit | 1974 | 9 | 16 |
+
+Caveats: indicative only — rerun on your own machine before quoting. LiteLLM is a far broader product (100+ providers, spend tracking, enterprise features); this gateway speaks OpenAI-compatible upstreams only, so the comparison measures per-request overhead, not feature parity. The hash embedder is lexical: with it, the semantic layer only catches near-duplicates (recall 0% on true paraphrases at threshold 0.90). **Paraphrase recall requires `fastembed`** — run the sweep and set the threshold from the result.
+
+## Not verified in the build environment
+Real provider calls (Groq/Cerebras/Gemini/OpenRouter), the `fastembed` model, `docker build`, Render and Neon deploys, Grafana/Prometheus rendering and the optional promptfoo config. Verified: 38 tests, eval gate, real-process streaming/TTFB, two instances sharing real Redis + Postgres (asyncpg), LiteLLM benchmark.
+
+## Limits / next steps
+Semantic index is in-process (per instance; use RedisVL/pgvector to share it); counters reset on restart without Redis; no Alembic migrations (`create_all`); the lexical guard is English-only and heuristic; cascade is non-streaming only; tool-calling and multimodal requests bypass the cache.
+
+See `docs/DESIGN.md` for decisions and trade-offs.

@@ -1,0 +1,14 @@
+# CI quality gate. A PR that violates any threshold fails. Values are for the in-process mock-upstream harness.
+cache_quality:
+  hash_embedder_false_positive_rate_max: 0.03      # wrong answers served (safety) -- with the guard on
+  guard_only_negatives_blocked_min: 0.75           # share of hard negatives blocked even if embeddings say "identical"
+  guard_only_paraphrases_blocked_max: 3            # guard must not over-reject true paraphrases (of 35)
+e2e:
+  overhead_p95_ms_max: 12.0                        # gateway work per cache-miss request, in-process (CI runners are noisy)
+  cache_hit_rate_min: 0.60
+  resilience_success_rate_min: 0.99
+  hedge_p95_ms_max: 450
+  cascade_valid_answer_rate_min: 1.0
+  singleflight_upstream_calls_max: 1
+regression:                                        # relative to eval/baseline.json (if present)
+  overhead_p95_ms_rel_max: 0.60

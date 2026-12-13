@@ -1,0 +1,50 @@
+# Full local stack: gateway + Postgres + Redis + Prometheus + Grafana (+ mock upstream, no API keys needed).
+#   docker compose up --build            -> http://localhost:8080 (UI)  http://localhost:3000 (Grafana, admin/admin)
+# Real providers:  CONFIG_PATH=config/gateway.yaml GROQ_API_KEY=... docker compose up --build
+services:
+  gateway:
+    build: {context: ., args: {WITH_EMBED: "${WITH_EMBED:-0}"}}   # WITH_EMBED=1 bakes the fastembed model into the image
+    ports: ["8080:8080"]
+    environment:
+      CONFIG_PATH: ${CONFIG_PATH:-config/gateway.local.yaml}
+      MOCK_URL: http://mock:9001
+      DATABASE_URL: postgresql://gw:gw@postgres:5432/gw
+      REDIS_URL: redis://redis:6379/0
+      BOOTSTRAP_KEY: ${BOOTSTRAP_KEY:-gw_local_dev_key}
+      ADMIN_KEY: ${ADMIN_KEY:-admin_local_dev_key}
+      EMBEDDER: ${EMBEDDER:-hash}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      CEREBRAS_API_KEY: ${CEREBRAS_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    depends_on: [postgres, redis, mock]
+    mem_limit: 700m
+  mock:
+    build: .
+    command: uvicorn gateway.mock_upstream:app --host 0.0.0.0 --port 9001 --log-level warning
+    environment: {MOCK_TTFT_MS: "80", MOCK_TOKEN_MS: "8", MOCK_N_TOKENS: "40"}
+    mem_limit: 128m
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: gw, POSTGRES_PASSWORD: gw, POSTGRES_DB: gw}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    mem_limit: 256m
+  redis:
+    image: redis:7-alpine           # plain Redis is enough: semantic vectors live in-process, Redis holds exact cache + limiter state
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 160m
+  prometheus:
+    image: prom/prometheus:latest
+    volumes: ["./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+    mem_limit: 384m
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    environment: {GF_SECURITY_ADMIN_PASSWORD: admin, GF_AUTH_ANONYMOUS_ENABLED: "true", GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer}
+    volumes:
+      - ./deploy/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./deploy/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on: [prometheus]
+    mem_limit: 384m
+volumes: {pgdata: {}}

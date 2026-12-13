@@ -1,0 +1,13 @@
+name: keepalive
+# Render free instances sleep after 15 min idle. Ping every 10 min. Set repo variable GATEWAY_URL (Settings > Variables).
+# GitHub may delay/skip scheduled runs and disables them after 60 days of repo inactivity -- cron-job.org/UptimeRobot is more reliable.
+on:
+  schedule: [{cron: "*/10 * * * *"}]
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [ -z "${{ vars.GATEWAY_URL }}" ]; then echo "GATEWAY_URL not set"; exit 0; fi
+          curl -fsS --max-time 90 --retry 2 "${{ vars.GATEWAY_URL }}/healthz"

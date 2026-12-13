@@ -1,0 +1,11 @@
+model_list:
+  - model_name: fast
+    litellm_params:
+      model: openai/mock
+      api_base: http://127.0.0.1:9001/v1
+      api_key: sk-mock
+litellm_settings:
+  drop_params: true
+  turn_off_message_logging: true
+general_settings:
+  master_key: sk-bench-1234

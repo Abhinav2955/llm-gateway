@@ -1,0 +1,9 @@
+.venv
+.git
+__pycache__
+*.db
+bench/out
+eval/results
+tests
+data
+docs

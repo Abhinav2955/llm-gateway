@@ -1,0 +1,20 @@
+# Render Blueprint (free web service, no card). Free instances sleep after 15 min idle -> keep-alive pinger recommended (see README).
+services:
+  - type: web
+    name: llm-gateway
+    runtime: docker
+    plan: free
+    region: singapore          # closest free region to India; change if you prefer
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - {key: CONFIG_PATH, value: config/gateway.yaml}
+      - {key: EMBEDDER, value: fastembed}   # set to "hash" if /public/stats shows peak_rss_mb > ~430 or Render reports OOM restarts
+      - {key: LOG_LEVEL, value: INFO}
+      - {key: DATABASE_URL, sync: false}    # Neon connection string
+      - {key: BOOTSTRAP_KEY, sync: false}   # your own API key for the public endpoint, e.g. gw_<random>
+      - {key: ADMIN_KEY, sync: false}
+      - {key: GROQ_API_KEY, sync: false}
+      - {key: CEREBRAS_API_KEY, sync: false}
+      - {key: GEMINI_API_KEY, sync: false}
+      - {key: OPENROUTER_API_KEY, sync: false}

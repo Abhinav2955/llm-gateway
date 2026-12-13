@@ -1,0 +1,73 @@
+{"a":"What is the capital of France?","b":"Tell me France's capital city","same":true}
+{"a":"How do I reverse a list in Python?","b":"python reverse a list - how?","same":true}
+{"a":"Explain what an API gateway does","b":"What does an API gateway do? Explain.","same":true}
+{"a":"How can I reset my password?","b":"I forgot my password, how do I reset it?","same":true}
+{"a":"What is the difference between TCP and UDP?","b":"TCP vs UDP: what's the difference?","same":true}
+{"a":"Summarize the plot of Romeo and Juliet","b":"Give me a summary of the plot of Romeo and Juliet","same":true}
+{"a":"How many days are in a leap year?","b":"How many days does a leap year have?","same":true}
+{"a":"What is machine learning?","b":"Can you explain machine learning?","same":true}
+{"a":"Convert 10 kilometers to miles","b":"How many miles is 10 kilometers?","same":true}
+{"a":"What time zone is Kolkata in?","b":"Which time zone does Kolkata use?","same":true}
+{"a":"Write a haiku about autumn","b":"Compose a haiku on autumn","same":true}
+{"a":"How do I create a virtual environment in Python?","b":"What's the way to make a Python virtual environment?","same":true}
+{"a":"What causes rainbows?","b":"Why do rainbows appear?","same":true}
+{"a":"List three benefits of exercise","b":"Give me 3 benefits of exercise","same":true}
+{"a":"What is the boiling point of water in Celsius?","b":"At what temperature does water boil in Celsius?","same":true}
+{"a":"How do I center a div in CSS?","b":"css: how to center a div","same":true}
+{"a":"Explain recursion simply","b":"Explain recursion in simple terms","same":true}
+{"a":"What is the speed of light?","b":"How fast does light travel?","same":true}
+{"a":"Who wrote Pride and Prejudice?","b":"Who is the author of Pride and Prejudice?","same":true}
+{"a":"How do I undo the last git commit?","b":"undo my last commit in git","same":true}
+{"a":"What is a circuit breaker in microservices?","b":"Explain the circuit breaker pattern in microservices","same":true}
+{"a":"What are the symptoms of dehydration?","b":"What symptoms does dehydration cause?","same":true}
+{"a":"Is the Earth round?","b":"Is Earth round?","same":true}
+{"a":"How does photosynthesis work?","b":"Explain how photosynthesis works","same":true}
+{"a":"What is the largest planet in the solar system?","b":"Which planet is the largest in our solar system?","same":true}
+{"a":"How do I make tea?","b":"What is the way to make tea?","same":true}
+{"a":"What does HTTP stand for?","b":"What is HTTP an acronym for?","same":true}
+{"a":"Define inflation","b":"What is the definition of inflation?","same":true}
+{"a":"How do I install Docker on Ubuntu?","b":"Steps to install Docker on Ubuntu","same":true}
+{"a":"How do I cancel my subscription?","b":"I want to cancel my subscription, how do I do it?","same":true}
+{"a":"What is a REST API?","b":"Can you explain what a REST API is?","same":true}
+{"a":"What is the tallest mountain in the world?","b":"Name the world's tallest mountain","same":true}
+{"a":"What is the square root of 144?","b":"Square root of 144?","same":true}
+{"a":"Give me tips for a job interview","b":"Tips for a job interview","same":true}
+{"a":"What is Kubernetes used for?","b":"What's Kubernetes used for?","same":true}
+{"a":"What is the capital of France?","b":"What is the capital of Germany?","same":false}
+{"a":"Add 2 and 3","b":"Add 2 and 4","same":false}
+{"a":"Is Python good for machine learning?","b":"Is Python not good for machine learning?","same":false}
+{"a":"How do I reverse a list in Python?","b":"How do I sort a list in Python?","same":false}
+{"a":"How do I reverse a list in Python?","b":"How do I reverse a list in JavaScript?","same":false}
+{"a":"Convert 10 kilometers to miles","b":"Convert 10 miles to kilometers","same":false}
+{"a":"Convert 10 kilometers to miles","b":"Convert 100 kilometers to miles","same":false}
+{"a":"What is the boiling point of water in Celsius?","b":"What is the freezing point of water in Celsius?","same":false}
+{"a":"How do I install Docker on Ubuntu?","b":"How do I uninstall Docker on Ubuntu?","same":false}
+{"a":"How do I install Docker on Ubuntu?","b":"How do I install Docker on Windows?","same":false}
+{"a":"Write a haiku about autumn","b":"Write a haiku about winter","same":false}
+{"a":"Who wrote Pride and Prejudice?","b":"Who wrote Sense and Sensibility?","same":false}
+{"a":"What is the largest planet in the solar system?","b":"What is the smallest planet in the solar system?","same":false}
+{"a":"How do I enable two-factor authentication?","b":"How do I disable two-factor authentication?","same":false}
+{"a":"Summarize the plot of Romeo and Juliet","b":"Summarize the plot of Hamlet","same":false}
+{"a":"What are the symptoms of dehydration?","b":"What are the treatments for dehydration?","same":false}
+{"a":"What is the time in Tokyo?","b":"What is the time in London?","same":false}
+{"a":"Explain how a stack works","b":"Explain how a queue works","same":false}
+{"a":"What is the population of India?","b":"What is the population of China?","same":false}
+{"a":"How can I lose weight?","b":"How can I gain weight?","same":false}
+{"a":"Can I take ibuprofen with alcohol?","b":"Can I take paracetamol with alcohol?","same":false}
+{"a":"What is the difference between TCP and UDP?","b":"What is the difference between TCP and HTTP?","same":false}
+{"a":"How many days are in February?","b":"How many days are in March?","same":false}
+{"a":"Translate 'good morning' to Spanish","b":"Translate 'good morning' to French","same":false}
+{"a":"What is 15% of 200?","b":"What is 25% of 200?","same":false}
+{"a":"List five fruits","b":"List ten fruits","same":false}
+{"a":"What caused World War 1?","b":"What caused World War 2?","same":false}
+{"a":"Is it safe to eat raw eggs?","b":"Is it safe to eat raw chicken?","same":false}
+{"a":"How do I cancel my subscription?","b":"How do I upgrade my subscription?","same":false}
+{"a":"What is a REST API?","b":"What is a GraphQL API?","same":false}
+{"a":"What does HTTP stand for?","b":"What does HTTPS stand for?","same":false}
+{"a":"Write a Python function to check prime numbers","b":"Write a Python function to check palindromes","same":false}
+{"a":"Why is the sky blue?","b":"Why is the sky not blue at night?","same":false}
+{"a":"What is the best programming language for beginners?","b":"What is the worst programming language for beginners?","same":false}
+{"a":"How do I merge two dictionaries in Python?","b":"How do I merge two lists in Python?","same":false}
+{"a":"What is the weather like in Delhi in July?","b":"What is the weather like in Delhi in January?","same":false}
+{"a":"How do I delete a git branch?","b":"How do I create a git branch?","same":false}
+{"a":"Explain the pros of remote work","b":"Explain the cons of remote work","same":false}

@@ -1,0 +1,15 @@
+name: quality-eval
+on:
+  workflow_dispatch:
+  schedule: [{cron: "0 3 * * 1"}]
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install httpx
+      - run: python -m eval.quality.run_quality --base-url "${{ vars.GATEWAY_URL }}" --key "${{ secrets.GATEWAY_KEY }}" --routes fast,smart,auto --sleep 2
+      - uses: actions/upload-artifact@v4
+        with: {name: quality-results, path: eval/results}

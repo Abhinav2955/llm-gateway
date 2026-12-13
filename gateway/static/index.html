@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Gateway — live</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14171f;--mut:#667085;--line:#e4e7ec;--acc:#4f46e5;--ok:#12b76a;--warn:#f79009;--bad:#f04438}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#161b22;--fg:#e6edf3;--mut:#8b949e;--line:#262d36;--acc:#818cf8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1050px;margin:0 auto;padding:24px 16px 64px}h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.sub{color:var(--mut);margin:4px 0 20px}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.big{font-size:26px;font-weight:650}.lbl{color:var(--mut);font-size:12px}
+section{margin-top:22px}textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical}
+button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:9px 16px;font:inherit;cursor:pointer}button:disabled{opacity:.5}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);padding:5px 10px;font-size:13px;margin:0 6px 6px 0}
+.chips span{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;margin:0 6px 6px 0;background:var(--bg);border:1px solid var(--line)}
+.hit{color:var(--ok);border-color:var(--ok)!important}.miss{color:var(--warn);border-color:var(--warn)!important}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;font-size:12.5px}
+.err{color:var(--bad)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}label{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body><main>
+<h1>LLM Gateway</h1>
+<p class="sub">OpenAI-compatible gateway with two-layer caching, hedged/fallback/cascade routing, circuit breakers, PII masking and live observability. Free-tier providers behind it.</p>
+
+<div class="grid" id="cards"></div>
+
+<section class="card">
+  <h2>Try it</h2>
+  <div id="ex"></div>
+  <textarea id="prompt" maxlength="500" placeholder="Ask anything (max 500 chars). Then ask it again, or rephrase it, and watch the cache layer change.">What is the capital of France?</textarea>
+  <div class="row"><button id="go">Send</button><label><input type="checkbox" id="bypass"> skip cache</label><span id="busy" class="lbl"></span></div>
+  <div id="out" style="margin-top:12px"></div>
+</section>
+
+<section class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+  <div class="card"><h2>Providers</h2><table id="prov"></table></div>
+  <div class="card"><h2>Routes</h2><table id="routes"></table></div>
+</section>
+
+<section class="card"><h2>Use it from your code</h2>
+<pre>curl -s $HOST/v1/chat/completions \
+  -H "Authorization: Bearer $GATEWAY_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'</pre>
+<div class="lbl">Response headers: x-gateway-cache (exact|semantic|coalesced|miss), x-gateway-provider, x-gateway-latency-ms, x-gateway-cost-usd. Metrics: /metrics · Docs: /docs</div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s), fmt=(v,d=0)=>v==null?'–':Number(v).toLocaleString(undefined,{maximumFractionDigits:d});
+const EX=["What is the capital of France?","Tell me France's capital city","What is the capital of Germany?","Explain what a circuit breaker does, in one sentence."];
+$('#ex').innerHTML=EX.map(t=>`<button class="ghost" data-t="${t}">${t}</button>`).join('');
+$('#ex').onclick=e=>{if(e.target.dataset.t)$('#prompt').value=e.target.dataset.t};
+const dot=s=>`<span class="dot" style="background:${s==='closed'?'var(--ok)':s==='open'?'var(--bad)':'var(--warn)'}"></span>`;
+async function stats(){try{const s=await (await fetch('/public/stats')).json();
+ const L=s.latency_ms;
+ $('#cards').innerHTML=[
+  ['Requests',fmt(s.requests),`${fmt(s.errors)} errors`],
+  ['Cache hit rate',(s.cache.hit_rate*100).toFixed(1)+'%',`exact ${s.cache.exact} · semantic ${s.cache.semantic} · coalesced ${s.cache.coalesced}`],
+  ['Latency p50 (hit / miss)',`${fmt(L.hit_p50,1)} / ${fmt(L.miss_p50)} ms`,`p95 ${fmt(L.hit_p95,1)} / ${fmt(L.miss_p95)} ms`],
+  ['Gateway overhead p95',fmt(L.gateway_overhead_p95,2)+' ms','excl. upstream time'],
+  ['Cost avoided by cache','$'+fmt(s.cost_avoided_usd,5),`spent $${fmt(s.cost_usd,5)} (accounting prices)`],
+  ['Resilience',`${s.fallback_served} failovers`,`${s.hedge_wins} hedge wins`]
+ ].map(c=>`<div class="card"><div class="lbl">${c[0]}</div><div class="big">${c[1]}</div><div class="lbl">${c[2]}</div></div>`).join('');
+ $('#prov').innerHTML='<tr><th>name</th><th>breaker</th><th>p50</th><th>p95</th></tr>'+Object.entries(s.providers).map(([n,p])=>
+  `<tr><td>${n}${p.configured?'':' <span class="lbl">(no key)</span>'}</td><td>${dot(p.breaker)}${p.breaker}</td><td>${fmt(p.p50_ms)}</td><td>${fmt(p.p95_ms)}</td></tr>`).join('');
+ $('#routes').innerHTML='<tr><th>route</th><th>strategy</th><th>targets</th></tr>'+s.routes.map(r=>`<tr><td><b>${r.name}</b></td><td>${r.strategy}</td><td class="lbl">${r.targets.join('<br>')||'—'}</td></tr>`).join('');
+}catch(e){}}
+$('#go').onclick=async()=>{const b=$('#go');b.disabled=true;$('#busy').textContent='thinking…';const t0=performance.now();
+ try{const r=await fetch('/demo/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:$('#prompt').value,bypass_cache:$('#bypass').checked})});
+  const d=await r.json(),rt=performance.now()-t0;
+  if(!r.ok){$('#out').innerHTML=`<div class="err">${d.error?.message||'error'}</div>`;return}
+  const hit=d.cache!=='miss';
+  $('#out').innerHTML=`<div class="chips"><span class="${hit?'hit':'miss'}">cache: ${d.cache}${d.similarity?' ('+d.similarity+')':''}</span><span>gateway ${d.latency_ms} ms</span><span>round-trip ${rt.toFixed(0)} ms</span><span>${d.provider||'cache'} / ${d.model||''}</span><span>tokens ${d.tokens.prompt}+${d.tokens.completion}</span><span>cost $${d.cost_usd}</span>${d.fallbacks!=='0'?`<span>failovers ${d.fallbacks}</span>`:''}</div><div class="card" style="white-space:pre-wrap">${d.answer.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</div>`;
+ }catch(e){$('#out').innerHTML='<div class="err">request failed</div>'}finally{b.disabled=false;$('#busy').textContent='';stats()}};
+stats();setInterval(stats,5000);
+</script></body></html>
