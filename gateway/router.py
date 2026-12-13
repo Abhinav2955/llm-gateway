@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 
 from .breaker import CircuitBreaker, LatencyStats, RetryBudget
+from .complexity import classify
 from .config import GatewayConfig, RouteCfg, TargetCfg
 from .metrics import Metrics
 from .providers import ProviderClient, StreamHandle, UpstreamError
@@ -48,6 +49,7 @@ class CallResult:
     fallbacks: int = 0
     hedged: bool = False
     escalations: int = 0
+    complexity: str | None = None
     data: dict | None = None
     handle: StreamHandle | None = None
 
@@ -103,6 +105,15 @@ class Router:
         if route.adaptive_hedge and len(stats) >= 20:
             return max(150.0, stats.pct(0.95) or 0.0) / 1000
         return route.hedge_after_ms / 1000
+
+    def _adaptive_order(self, route: RouteCfg, targets: list[TargetCfg], req: dict) -> tuple[list[TargetCfg], str]:
+        """Classify the request up front. Targets are ordered small -> large in config.
+        simple  -> small first, escalate on failure/low quality.   complex -> large first, smaller ones only as failover."""
+        label, _ = classify(req, route.adaptive_max_chars, route.adaptive_keywords)
+        self.metrics.routing.labels(route.name, label).inc()
+        if label == "complex" and len(targets) > 1:
+            return list(reversed(targets)), label
+        return targets, label
 
     async def _attempt(self, mode: str, target: TargetCfg, req: dict, state: AttemptState) -> CallResult:
         prov, br = self.providers[target.provider], self.breakers[target.provider]
@@ -218,7 +229,14 @@ class Router:
             raise AllUpstreamsFailed([UpstreamError("no configured providers for route", kind="circuit")])
         self.budget.note_request()
         state = AttemptState()
-        if route.strategy == "cascade":
+        if route.strategy == "adaptive":
+            order, label = self._adaptive_order(route, targets, req)
+            if label == "simple":
+                res = await self._cascade(route, order, req, state)
+            else:
+                res = await self._race("chat", order, req, None, state)
+            res.complexity = label
+        elif route.strategy == "cascade":
             res = await self._cascade(route, targets, req, state)
         else:
             res = await self._race("chat", targets, req, self._hedge_delay(route, targets, "chat"), state)
@@ -231,7 +249,11 @@ class Router:
         if not targets:
             raise AllUpstreamsFailed([UpstreamError("no configured providers for route", kind="circuit")])
         self.budget.note_request()
+        label = None
+        if route.strategy == "adaptive":
+            targets, label = self._adaptive_order(route, targets, req)
         res = await self._race("stream", targets, req, self._hedge_delay(route, targets, "stream"), AttemptState())
+        res.complexity = label
         self.metrics.ttft.labels(route.name, res.target.provider).observe(res.upstream_ms / 1000)
         self._observe(route, res)
         return res

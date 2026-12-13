@@ -33,9 +33,11 @@ class TargetCfg(BaseModel):
 
 class RouteCfg(BaseModel):
     name: str  # model alias exposed to clients
-    strategy: Literal["fallback", "hedge", "cascade"] = "fallback"
+    strategy: Literal["fallback", "hedge", "cascade", "adaptive"] = "fallback"
     targets: list[TargetCfg]
     hedge_after_ms: int = 1500
+    adaptive_max_chars: int = 500  # adaptive: prompts longer than this count as complex
+    adaptive_keywords: list[str] | None = None  # adaptive: extra/override regex fragments that mark a prompt complex
     adaptive_hedge: bool = True  # hedge delay = observed p95 of primary once enough samples exist
     cache: bool = True
     description: str = ""

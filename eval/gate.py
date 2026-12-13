@@ -40,6 +40,9 @@ def main() -> int:
         ("hedged p95 vs 1500ms tail (ms)", e2e["hedge"]["p95_ms"], "<=", th["e2e"]["hedge_p95_ms_max"]),
         ("cascade valid-answer rate", e2e["cascade"]["valid_answer_rate"], ">=", th["e2e"]["cascade_valid_answer_rate_min"]),
         ("singleflight upstream calls (50 concurrent)", e2e["singleflight"]["upstream_calls"], "<=", th["e2e"]["singleflight_upstream_calls_max"]),
+        ("adaptive: simple prompts -> small model", e2e["adaptive"]["simple_to_small_rate"], ">=", th["e2e"]["adaptive_simple_to_small_rate_min"]),
+        ("adaptive: complex prompts -> large model", e2e["adaptive"]["complex_to_large_rate"], ">=", th["e2e"]["adaptive_complex_to_large_rate_min"]),
+        ("adaptive: cost vs always-large", e2e["adaptive"]["cost_vs_always_large"], "<=", th["e2e"]["adaptive_cost_vs_always_large_max"]),
     ]
     base_path = HERE / "baseline.json"
     if base_path.exists() and not a.update_baseline:

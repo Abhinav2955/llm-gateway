@@ -41,6 +41,13 @@ routes:
       - {provider: groq_broken, model: openai/gpt-oss-20b, price_in: 0.075, price_out: 0.30}
       - {provider: gemini, model: gemini-3.5-flash-lite, price_in: 0.10, price_out: 0.40}
 
+  - name: adaptive        # task-aware routing: simple prompts -> small model, complex prompts -> large model directly
+    strategy: adaptive
+    description: "Classifies the prompt up front: simple -> small model (escalates if the answer is weak); complex -> large model"
+    targets:
+      - {provider: groq, model: openai/gpt-oss-20b,  price_in: 0.075, price_out: 0.30}
+      - {provider: groq, model: openai/gpt-oss-120b, price_in: 0.15,  price_out: 0.60}
+
 cache:
   semantic_threshold: 0.90
   embedder: hash            # set "fastembed" in prod once the model fits in RAM (see README)

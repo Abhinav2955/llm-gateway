@@ -32,6 +32,10 @@ def cfg(ttft_slow: int = 1500) -> GatewayConfig:
             {"name": "cascade", "strategy": "cascade",
              "targets": [{"provider": "mock", "model": "mock-unsure", "price_in": 0.05, "price_out": 0.08},
                          {"provider": "mock2", "model": "mock", "price_in": 0.59, "price_out": 0.79}]},
+            {"name": "adaptive", "strategy": "adaptive",
+             "targets": [{"provider": "mock", "model": "mock-small", "price_in": 0.05, "price_out": 0.08},
+                         {"provider": "mock2", "model": "mock-large", "price_in": 0.59, "price_out": 0.79}]},
+            {"name": "large_only", "targets": [{"provider": "mock2", "model": "mock-large", "price_in": 0.59, "price_out": 0.79}]},
             {"name": "slow", "targets": [{"provider": "mock", "model": "mock-slow-300"}]},
         ],
         "cache": {"semantic_threshold": 0.88},
@@ -128,6 +132,22 @@ async def run(n_overhead: int = 300) -> dict:
             rs = await asyncio.gather(*[chat("slow", "thundering herd") for _ in range(50)])
             out["singleflight"] = {"concurrent": 50, "upstream_calls": mock.state.calls["mock-slow-300"] - before,
                                    "all_ok": all(r.status_code == 200 for r in rs)}
+            # ---- 7. adaptive routing: small tasks -> small model, complex tasks -> large model, vs always-large
+            simple = [f"What is the capital of country number {i}?" for i in range(20)] + [f"Translate the word apple{i} to French" for i in range(10)]
+            hard = [f"Please analyze the trade-offs of design option {i} step by step" for i in range(10)] + [f"Implement an algorithm for task {i}" for i in range(5)]
+            bypass = {**H, "x-gateway-cache": "bypass"}
+
+            async def run_route(route, prompts):
+                rs = [await c.post("/v1/chat/completions", headers=bypass, json={"model": route, "messages": [{"role": "user", "content": q}]}) for q in prompts]
+                return rs, sum(float(r.headers["x-gateway-cost-usd"]) for r in rs)
+
+            rs_s, cost_s = await run_route("adaptive", simple)
+            rs_h, cost_h = await run_route("adaptive", hard)
+            _, cost_large = await run_route("large_only", simple + hard)
+            out["adaptive"] = {
+                "simple_to_small_rate": round(sum(r.headers["x-gateway-model"] == "mock-small" for r in rs_s) / len(rs_s), 4),
+                "complex_to_large_rate": round(sum(r.headers["x-gateway-model"] == "mock-large" for r in rs_h) / len(rs_h), 4),
+                "cost_vs_always_large": round((cost_s + cost_h) / cost_large, 4)}
             await direct.aclose()
     return out
 

@@ -21,5 +21,10 @@ routes:
     targets:
       - {provider: mock,  model: mock-unsure, price_in: 0.05, price_out: 0.08}
       - {provider: mock2, model: mock,        price_in: 0.59, price_out: 0.79}
+  - name: adaptive
+    strategy: adaptive
+    targets:
+      - {provider: mock,  model: mock-small, price_in: 0.05, price_out: 0.08}
+      - {provider: mock2, model: mock-large, price_in: 0.59, price_out: 0.79}
 cache: {semantic_threshold: 0.88}
 limits: {default_rpm: 100000, default_daily_tokens: 1000000000, default_daily_usd: 100000, demo_route: auto, demo_ip_rpm: 1000, demo_ip_daily: 100000, demo_global_rpm: 100000}

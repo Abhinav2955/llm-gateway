@@ -10,5 +10,8 @@ e2e:
   hedge_p95_ms_max: 450
   cascade_valid_answer_rate_min: 1.0
   singleflight_upstream_calls_max: 1
+  adaptive_simple_to_small_rate_min: 0.95
+  adaptive_complex_to_large_rate_min: 0.95
+  adaptive_cost_vs_always_large_max: 0.75
 regression:                                        # relative to eval/baseline.json (if present)
   overhead_p95_ms_rel_max: 0.60

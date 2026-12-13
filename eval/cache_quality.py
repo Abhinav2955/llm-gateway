@@ -60,8 +60,8 @@ async def evaluate(pairs: list[dict], embedder, threshold: float, guard: bool) -
             "false_positive_rate": round(fp / (fp + tn), 4) if fp + tn else 0.0, "false_positives": wrong}
 
 
-async def main_async(embedder_kind: str, model: str, threshold: float, sweep: bool) -> dict:
-    pairs = load()
+async def main_async(embedder_kind: str, model: str, threshold: float, sweep: bool, data: str | None = None) -> dict:
+    pairs = load(Path(data) if data else DATA)
     emb = make_embedder(embedder_kind, model)
     out = {"embedder": embedder_kind, "pairs": len(pairs),
            "with_guard": await evaluate(pairs, emb, threshold, True),
@@ -83,8 +83,9 @@ def main() -> None:
     ap.add_argument("--threshold", type=float, default=0.90)
     ap.add_argument("--sweep", action="store_true")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--data", default=None, help="labelled pairs file, e.g. data/heldout_pairs.jsonl")
     a = ap.parse_args()
-    res = asyncio.run(main_async(a.embedder, a.model, a.threshold, a.sweep))
+    res = asyncio.run(main_async(a.embedder, a.model, a.threshold, a.sweep, a.data))
     if a.json:
         print(json.dumps(res, indent=2))
         return

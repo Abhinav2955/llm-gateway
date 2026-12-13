@@ -1,0 +1,44 @@
+{"a":"How do I convert a string to an integer in Python?","b":"Python: turn a string into an int","same":true}
+{"a":"What's the best way to learn Spanish quickly?","b":"How can I learn Spanish fast?","same":true}
+{"a":"Why is my laptop battery draining so fast?","b":"What makes a laptop battery drain quickly?","same":true}
+{"a":"Explain the difference between a list and a tuple in Python","b":"What is the difference between lists and tuples in Python?","same":true}
+{"a":"How long does it take to boil an egg?","b":"How many minutes should I boil an egg?","same":true}
+{"a":"What is the meaning of the word 'ephemeral'?","b":"Define ephemeral","same":true}
+{"a":"Can you recommend a good book on machine learning?","b":"Suggest a good machine learning book","same":true}
+{"a":"How do I check my disk space on Linux?","b":"What command shows free disk space on Linux?","same":true}
+{"a":"What are the health benefits of green tea?","b":"Is green tea good for your health?","same":true}
+{"a":"How do I write a for loop in JavaScript?","b":"JavaScript for loop syntax","same":true}
+{"a":"What is the population of Canada?","b":"How many people live in Canada?","same":true}
+{"a":"Summarize the causes of the French Revolution","b":"What caused the French Revolution? Give a summary","same":true}
+{"a":"How can I improve my sleep?","b":"Tips to sleep better","same":true}
+{"a":"Tell me a joke about programmers","b":"Give me a programmer joke","same":true}
+{"a":"What is the difference between weather and climate?","b":"How are weather and climate different?","same":true}
+{"a":"Explain how vaccines work","b":"How do vaccines work?","same":true}
+{"a":"What does an index do in a database?","b":"Why do databases use indexes?","same":true}
+{"a":"Is it better to rent or to buy a home in India?","b":"Should I rent or buy a house in India?","same":true}
+{"a":"How do I remove duplicates from a list in Python?","b":"Python remove duplicate items from a list","same":true}
+{"a":"What is the tallest building in Dubai?","b":"Which is the tallest building in Dubai?","same":true}
+{"a":"Write a short poem about the rain","b":"Compose a brief poem on rain","same":true}
+{"a":"What are the symptoms of the flu?","b":"How do I know if I have the flu? What are the symptoms?","same":true}
+{"a":"What is the capital of Australia?","b":"What is the capital of Austria?","same":false}
+{"a":"How do I convert a string to an integer in Python?","b":"How do I convert an integer to a string in Python?","same":false}
+{"a":"What are the benefits of green tea?","b":"What are the side effects of green tea?","same":false}
+{"a":"How do I open a file in Python?","b":"How do I close a file in Python?","same":false}
+{"a":"How long does it take to boil an egg?","b":"How long does it take to boil a potato?","same":false}
+{"a":"Tell me a joke about programmers","b":"Tell me a joke about doctors","same":false}
+{"a":"What is the population of Canada?","b":"What is the area of Canada?","same":false}
+{"a":"How do I check my disk space on Linux?","b":"How do I check my memory usage on Linux?","same":false}
+{"a":"Should I rent or buy a home in India?","b":"Should I rent or buy a home in Japan?","same":false}
+{"a":"Write a short poem about the rain","b":"Write a short poem about the sun","same":false}
+{"a":"Explain how vaccines work","b":"Explain how antibiotics work","same":false}
+{"a":"What is the tallest building in Dubai?","b":"What is the oldest building in Dubai?","same":false}
+{"a":"Why is my laptop battery draining fast?","b":"Why is my laptop screen flickering?","same":false}
+{"a":"How do I write a for loop in JavaScript?","b":"How do I write a while loop in JavaScript?","same":false}
+{"a":"How do I remove duplicates from a list in Python?","b":"How do I remove the last item from a list in Python?","same":false}
+{"a":"What is the difference between weather and climate?","b":"What is the difference between weather and season?","same":false}
+{"a":"Can you recommend a good book on machine learning?","b":"Can you recommend a good movie about machine learning?","same":false}
+{"a":"What is the speed of sound?","b":"What is the speed of light?","same":false}
+{"a":"How do I learn Spanish quickly?","b":"How do I learn Spanish slowly?","same":false}
+{"a":"Is 15 a multiple of 5?","b":"Is 15 a multiple of 4?","same":false}
+{"a":"Does coffee cause insomnia?","b":"Does coffee not cause insomnia?","same":false}
+{"a":"How do I install Node.js on Windows?","b":"How do I install Node.js on macOS?","same":false}

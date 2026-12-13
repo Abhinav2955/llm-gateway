@@ -28,6 +28,7 @@ class Metrics:
         self.fallbacks = PCounter("gateway_fallbacks_total", "Requests served after a failed attempt", ["route"], registry=r)
         self.hedge_wins = PCounter("gateway_hedge_wins_total", "Hedge race winners", ["route", "winner"], registry=r)
         self.escalations = PCounter("gateway_cascade_escalations_total", "Cascade escalations", ["route", "reason"], registry=r)
+        self.routing = PCounter("gateway_routing_decisions_total", "Adaptive routing decisions", ["route", "decision"], registry=r)
         self.upstream_errors = PCounter("gateway_upstream_errors_total", "Upstream errors", ["provider", "kind"], registry=r)
         self.breaker = Gauge("gateway_breaker_state", "0 closed, 1 half-open, 2 open", ["provider"], registry=r)
         self.limited = PCounter("gateway_rate_limited_total", "Rejected by limiter/budget", ["reason"], registry=r)

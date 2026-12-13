@@ -48,6 +48,17 @@ def check(c: dict, text: str) -> bool:
             return isinstance(obj, dict) and all(k in obj for k in c["keys"])
         if t == "max_words":
             return len(text.split()) <= c["value"]
+        if t == "exact_words":
+            return len(re.findall(r"[A-Za-z0-9'\-]+", text)) == c["value"]
+        if t == "line_count":
+            return len([ln for ln in text.splitlines() if ln.strip()]) == c["value"]
+        if t == "no_match":
+            return re.search(c["pattern"], text) is None
+        if t == "json_equals":
+            cur = _json(text)
+            for part in c["path"].split("."):
+                cur = cur[part]
+            return cur == c["value"]
     except Exception:  # noqa: BLE001
         return False
     raise ValueError(f"unknown check {t}")
@@ -83,8 +94,9 @@ def main() -> None:
     ap.add_argument("--routes", default="fast,smart,auto")
     ap.add_argument("--sleep", type=float, default=0.5, help="pause between calls (free tiers rate-limit)")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--golden", default="golden.jsonl", help="file inside eval/quality/ (e.g. hard.jsonl)")
     a = ap.parse_args()
-    cases = [json.loads(line) for line in (HERE / "golden.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    cases = [json.loads(line) for line in (HERE / a.golden).read_text(encoding="utf-8").splitlines() if line.strip()]
     cases = cases[: a.limit] if a.limit else cases
     with httpx.Client(timeout=90) as client:
         results = [run_route(client, a.base_url.rstrip("/"), a.key, r, cases, a.sleep) for r in a.routes.split(",")]
