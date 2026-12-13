@@ -2,7 +2,7 @@
 
 OpenAI-compatible gateway that sits in front of LLM providers and adds **caching, routing, resilience, cost control, guardrails and observability** — with an **eval gate in CI** that blocks regressions.
 
-Live demo: `https://llm-gateway-a0eq.onrender.com` (UI with playground + live stats) · API docs: `/docs` · Metrics: `/metrics`
+Live demo: [https://llm-gateway-a0eq.onrender.com](https://llm-gateway-a0eq.onrender.com) (UI with playground + live stats) · [API docs](https://llm-gateway-a0eq.onrender.com/docs) · [Live stats](https://llm-gateway-a0eq.onrender.com/public/stats)
 
 ```mermaid
 flowchart LR
