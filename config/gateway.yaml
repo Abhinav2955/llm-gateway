@@ -42,7 +42,7 @@ limits:
   default_daily_tokens: 200000
   default_daily_usd: 1.0
   demo_route: auto
-  demo_max_tokens: 400
+  demo_max_tokens: 900
 
 resilience:
   max_attempts: 3
