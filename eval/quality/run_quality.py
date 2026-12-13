@@ -84,7 +84,7 @@ def main() -> None:
     ap.add_argument("--sleep", type=float, default=0.5, help="pause between calls (free tiers rate-limit)")
     ap.add_argument("--limit", type=int, default=0)
     a = ap.parse_args()
-    cases = [json.loads(line) for line in (HERE / "golden.jsonl").read_text().splitlines() if line.strip()]
+    cases = [json.loads(line) for line in (HERE / "golden.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     cases = cases[: a.limit] if a.limit else cases
     with httpx.Client(timeout=90) as client:
         results = [run_route(client, a.base_url.rstrip("/"), a.key, r, cases, a.sleep) for r in a.routes.split(",")]

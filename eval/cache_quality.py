@@ -33,7 +33,7 @@ DATA = Path(__file__).resolve().parent.parent / "data" / "paraphrase_pairs.jsonl
 
 
 def load(path: Path = DATA) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 async def evaluate(pairs: list[dict], embedder, threshold: float, guard: bool) -> dict:
