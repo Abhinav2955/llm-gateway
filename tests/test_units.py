@@ -133,3 +133,14 @@ def test_guard_number_words():
     assert lexical_guard("Which one is better, tea or coffee?", "Which is better, tea or coffee?")
     assert not lexical_guard("What is 1,000 plus 5?", "What is 1,000 plus 6?")
     assert lexical_guard("What is 1,000 plus 5?", "what is 1000 plus 5")
+
+
+def test_upstream_error_message_unwrapped_from_list():
+    import pytest as _pt
+
+    from gateway.providers import UpstreamError, _raise_for_status
+
+    raw = b'[{"error": {"code": 404, "message": "model retired", "status": "NOT_FOUND"}}]'
+    with _pt.raises(UpstreamError) as ei:
+        _raise_for_status(404, raw, "gemini")
+    assert "model retired" in str(ei.value) and ei.value.kind == "client"

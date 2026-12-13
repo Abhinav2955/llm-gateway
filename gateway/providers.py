@@ -32,6 +32,8 @@ def classify_status(status: int) -> str:
 def _parse_body(raw: bytes) -> dict | None:
     try:
         v = json.loads(raw)
+        if isinstance(v, list) and v and isinstance(v[0], dict):  # Gemini wraps errors as [{...}]
+            v = v[0]
         return v if isinstance(v, dict) else None
     except Exception:  # noqa: BLE001
         return None
