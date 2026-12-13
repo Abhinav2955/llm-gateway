@@ -23,6 +23,7 @@ routes:
     description: "Large model with provider failover"
     targets:
       - {provider: groq,       model: openai/gpt-oss-120b, price_in: 0.59, price_out: 0.79}
+      - {provider: gemini,     model: gemini-2.5-flash, price_in: 0.30, price_out: 2.50}
       - {provider: openrouter, model: "meta-llama/llama-3.3-70b-instruct:free", price_in: 0.59, price_out: 0.79}
 
   - name: auto            # cost-first cascade: cheap model, escalate if the answer fails validation
