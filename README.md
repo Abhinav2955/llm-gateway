@@ -107,6 +107,9 @@ The cheap route matched the large model's accuracy at ~9% of the accounted cost.
 ## Verification
 Verified: 38 tests, eval gate, real-process streaming, two instances sharing real Redis + Postgres, LiteLLM benchmark, and the live deployment above (real Groq calls, fastembed, Render, Neon). Not verified: Cerebras/Gemini/OpenRouter providers, the Grafana dashboard rendering, and the optional promptfoo config.
 
+## Live failover proof
+The `chaos` route puts a deliberately broken provider first (a Groq entry with an invalid API key) and Gemini second. On the live deployment, 6 of 6 requests returned HTTP 200 served by Gemini (`x-gateway-provider: gemini`, `x-gateway-fallbacks: 1`), and `/public/stats` shows the broken provider's circuit breaker `open` while `groq` and `gemini` stay `closed`. After three failures the gateway stops calling the broken provider, so later requests fail over instantly. Latency on this route (0.8-9 s) is dominated by Gemini's free-tier model, not by the failover.
+
 ## Semantic cache accuracy (real embedder)
 Measured with `python -m eval.cache_quality --embedder fastembed --threshold 0.90` on 73 labelled prompt pairs (35 true paraphrases, 38 hard negatives such as entity swaps, number changes, negation and antonyms), using ONNX `all-MiniLM-L6-v2`:
 
