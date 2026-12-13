@@ -2,7 +2,7 @@
 
 OpenAI-compatible gateway that sits in front of LLM providers and adds **caching, routing, resilience, cost control, guardrails and observability** — with an **eval gate in CI** that blocks regressions.
 
-Live demo: `https://<your-service>.onrender.com` (UI with playground + live stats) · API docs: `/docs` · Metrics: `/metrics`
+Live demo: `https://llm-gateway-a0eq.onrender.com` (UI with playground + live stats) · API docs: `/docs` · Metrics: `/metrics`
 
 ```mermaid
 flowchart LR
@@ -93,8 +93,19 @@ Load test (`bash bench/run_bench.sh`: Locust, 20 users, 15 s, 50 ms mock upstrea
 
 Caveats: indicative only — rerun on your own machine before quoting. LiteLLM is a far broader product (100+ providers, spend tracking, enterprise features); this gateway speaks OpenAI-compatible upstreams only, so the comparison measures per-request overhead, not feature parity. The hash embedder is lexical: with it, the semantic layer only catches near-duplicates (recall 0% on true paraphrases at threshold 0.90). **Paraphrase recall requires `fastembed`** — run the sweep and set the threshold from the result.
 
-## Not verified in the build environment
-Real provider calls (Groq/Cerebras/Gemini/OpenRouter), the `fastembed` model, `docker build`, Render and Neon deploys, Grafana/Prometheus rendering and the optional promptfoo config. Verified: 38 tests, eval gate, real-process streaming/TTFB, two instances sharing real Redis + Postgres (asyncpg), LiteLLM benchmark.
+## Live deployment results (Render free + Neon + Groq)
+Measured against the deployed service with `python -m eval.quality.run_quality` (24-question golden set, cache bypassed):
+
+| route | accuracy | p50 ms | p95 ms | accounted cost |
+|---|---:|---:|---:|---:|
+| fast (`openai/gpt-oss-20b`) | 100% | 566 | 689 | $0.000225 |
+| smart (`openai/gpt-oss-120b`) | 100% | 655 | 768 | $0.002370 |
+| auto (cascade) | 100% | 574 | 609 | $0.000225 |
+
+The cheap route matched the large model's accuracy at ~9% of the accounted cost. The cascade never needed to escalate on this easy set, so this shows the small model is sufficient here, not that the cascade rescued hard questions. Semantic cache with the real embedding model (`all-MiniLM-L6-v2`, ONNX): a paraphrase of a cached question matched at similarity 0.98 (threshold 0.90). Peak memory 275 MB on the 512 MB free instance.
+
+## Verification
+Verified: 38 tests, eval gate, real-process streaming, two instances sharing real Redis + Postgres, LiteLLM benchmark, and the live deployment above (real Groq calls, fastembed, Render, Neon). Not verified: Cerebras/Gemini/OpenRouter providers, the Grafana dashboard rendering, and the optional promptfoo config.
 
 ## Limits / next steps
 Semantic index is in-process (per instance; use RedisVL/pgvector to share it); counters reset on restart without Redis; no Alembic migrations (`create_all`); the lexical guard is English-only and heuristic; cascade is non-streaming only; tool-calling and multimodal requests bypass the cache.

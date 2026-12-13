@@ -1,0 +1,692 @@
+[
+  {
+    "route": "fast",
+    "accuracy": 1.0,
+    "n": 24,
+    "errors": 0,
+    "latency_p50_ms": 566,
+    "latency_p95_ms": 689,
+    "cost_usd": 0.000225,
+    "models_used": [
+      "openai/gpt-oss-20b"
+    ],
+    "rows": [
+      {
+        "id": "mul",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1019,
+        "cost_usd": 9e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "391"
+      },
+      {
+        "id": "jp",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 603,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Tokyo"
+      },
+      {
+        "id": "pong",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 558,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "pong"
+      },
+      {
+        "id": "json1",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 626,
+        "cost_usd": 1.1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "{\"name\":\"Asha\",\"age\":30}"
+      },
+      {
+        "id": "gold",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 571,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "The chemical symbol for gold is **Au**."
+      },
+      {
+        "id": "sqrt",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 561,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "9"
+      },
+      {
+        "id": "mars",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 566,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "The planet known as the Red Planet is **Mars**."
+      },
+      {
+        "id": "rev",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 565,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "ehcac"
+      },
+      {
+        "id": "es",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 609,
+        "cost_usd": 1.1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "gracias"
+      },
+      {
+        "id": "leap",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 487,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "366"
+      },
+      {
+        "id": "colors",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 735,
+        "cost_usd": 1.9e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "red, green, blue"
+      },
+      {
+        "id": "http",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 567,
+        "cost_usd": 9e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "**HTTP** stands for **Hypertext Transfer Protocol**. It\u2019s the foundational protocol used for transmitting web pages and other resources over the internet."
+      },
+      {
+        "id": "bsearch",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 562,
+        "cost_usd": 1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Binary search runs in **O(log\u202fn)** time (logarithmic in the size of the sorted array)."
+      },
+      {
+        "id": "c2f",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 606,
+        "cost_usd": 1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "212"
+      },
+      {
+        "id": "austen",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 493,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "**Jane Austen** wrote *Pride and Prejudice*."
+      },
+      {
+        "id": "short",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 653,
+        "cost_usd": 1.4e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "The ocean whispers ancient secrets, its waves dancing with endless, restless horizons."
+      },
+      {
+        "id": "prime",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 536,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "yes"
+      },
+      {
+        "id": "pow",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 689,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "1024"
+      },
+      {
+        "id": "pyhello",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 610,
+        "cost_usd": 1.3e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "```python\nprint(\"hello world\")\n```"
+      },
+      {
+        "id": "antonym",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 564,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "decrease"
+      },
+      {
+        "id": "sort",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 596,
+        "cost_usd": 1.1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "1, 2, 5, 9"
+      },
+      {
+        "id": "h2o",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 497,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "The chemical formula of water is **H\u2082O**."
+      },
+      {
+        "id": "ice",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 551,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Ice."
+      },
+      {
+        "id": "json2",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 540,
+        "cost_usd": 1.1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "{\"items\": [1, 2, 3]}"
+      }
+    ]
+  },
+  {
+    "route": "smart",
+    "accuracy": 1.0,
+    "n": 24,
+    "errors": 0,
+    "latency_p50_ms": 655,
+    "latency_p95_ms": 768,
+    "cost_usd": 0.00237,
+    "models_used": [
+      "openai/gpt-oss-120b"
+    ],
+    "rows": [
+      {
+        "id": "mul",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 670,
+        "cost_usd": 0.000108,
+        "model": "openai/gpt-oss-120b",
+        "answer": "391"
+      },
+      {
+        "id": "jp",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 587,
+        "cost_usd": 7.6e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Tokyo"
+      },
+      {
+        "id": "pong",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 614,
+        "cost_usd": 8.6e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "pong"
+      },
+      {
+        "id": "json1",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 682,
+        "cost_usd": 0.000119,
+        "model": "openai/gpt-oss-120b",
+        "answer": "{\n  \"name\": \"Asha\",\n  \"age\": 30\n}"
+      },
+      {
+        "id": "gold",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 635,
+        "cost_usd": 7.9e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "The chemical symbol for gold is **Au**."
+      },
+      {
+        "id": "sqrt",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 650,
+        "cost_usd": 8.5e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "9"
+      },
+      {
+        "id": "mars",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 697,
+        "cost_usd": 0.000102,
+        "model": "openai/gpt-oss-120b",
+        "answer": "The planet known as the **Red Planet** is **Mars**. Its reddish appearance is due to iron oxide (rust) on its surface."
+      },
+      {
+        "id": "rev",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 743,
+        "cost_usd": 8.9e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "ehcac"
+      },
+      {
+        "id": "es",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1144,
+        "cost_usd": 0.000117,
+        "model": "openai/gpt-oss-120b",
+        "answer": "**Gracias** (or, in two words, **Muchas gracias**)"
+      },
+      {
+        "id": "leap",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 391,
+        "cost_usd": 9.1e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "366"
+      },
+      {
+        "id": "colors",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 768,
+        "cost_usd": 0.000129,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Red, Green, Blue"
+      },
+      {
+        "id": "http",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 450,
+        "cost_usd": 0.000117,
+        "model": "openai/gpt-oss-120b",
+        "answer": "**HTTP** stands for **HyperText Transfer Protocol**. It\u2019s the foundational protocol used by the World Wide Web to define how messages are formatted and transmit"
+      },
+      {
+        "id": "bsearch",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 746,
+        "cost_usd": 0.000119,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Binary search runs in **O(log\u202fn)** time (worst\u2011 and average\u2011case); the best case is O(1) when the target is found at the first probe."
+      },
+      {
+        "id": "c2f",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 443,
+        "cost_usd": 0.00012,
+        "model": "openai/gpt-oss-120b",
+        "answer": "212"
+      },
+      {
+        "id": "austen",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 671,
+        "cost_usd": 9.1e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "**Jane Austen** wrote *Pride and Prejudice*. It was first published in 1813."
+      },
+      {
+        "id": "short",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 748,
+        "cost_usd": 0.000141,
+        "model": "openai/gpt-oss-120b",
+        "answer": "The ocean's endless blue whispers secrets of ancient tides and boundless mysteries."
+      },
+      {
+        "id": "prime",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 581,
+        "cost_usd": 7.6e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Yes."
+      },
+      {
+        "id": "pow",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 397,
+        "cost_usd": 8.6e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "1024"
+      },
+      {
+        "id": "pyhello",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 754,
+        "cost_usd": 0.000101,
+        "model": "openai/gpt-oss-120b",
+        "answer": "```python\nprint(\"Hello, world!\")\n```"
+      },
+      {
+        "id": "antonym",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 915,
+        "cost_usd": 7.8e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Decrease."
+      },
+      {
+        "id": "sort",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 514,
+        "cost_usd": 8.8e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "1, 2, 5, 9"
+      },
+      {
+        "id": "h2o",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 660,
+        "cost_usd": 8.2e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "The chemical formula of water is **H\u2082O**."
+      },
+      {
+        "id": "ice",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 644,
+        "cost_usd": 8.2e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Ice"
+      },
+      {
+        "id": "json2",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 638,
+        "cost_usd": 0.000108,
+        "model": "openai/gpt-oss-120b",
+        "answer": "{\n  \"items\": [1, 2, 3]\n}"
+      }
+    ]
+  },
+  {
+    "route": "auto",
+    "accuracy": 1.0,
+    "n": 24,
+    "errors": 0,
+    "latency_p50_ms": 574,
+    "latency_p95_ms": 609,
+    "cost_usd": 0.000225,
+    "models_used": [
+      "openai/gpt-oss-20b"
+    ],
+    "rows": [
+      {
+        "id": "mul",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 609,
+        "cost_usd": 9e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "391"
+      },
+      {
+        "id": "jp",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 513,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Tokyo"
+      },
+      {
+        "id": "pong",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 584,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "pong"
+      },
+      {
+        "id": "json1",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 581,
+        "cost_usd": 1.1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "{\"name\":\"Asha\",\"age\":30}"
+      },
+      {
+        "id": "gold",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 493,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "The chemical symbol for gold is **Au**."
+      },
+      {
+        "id": "sqrt",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 586,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "9"
+      },
+      {
+        "id": "mars",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 314,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "The planet known as the Red Planet is **Mars**."
+      },
+      {
+        "id": "rev",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 497,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "ehcac"
+      },
+      {
+        "id": "es",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 592,
+        "cost_usd": 1.1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "gracias"
+      },
+      {
+        "id": "leap",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 584,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "366"
+      },
+      {
+        "id": "colors",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 707,
+        "cost_usd": 1.9e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "red, green, blue"
+      },
+      {
+        "id": "http",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 574,
+        "cost_usd": 9e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "**HTTP** stands for **Hypertext Transfer Protocol**. It\u2019s the foundational protocol used for transmitting web pages and other resources over the internet."
+      },
+      {
+        "id": "bsearch",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 337,
+        "cost_usd": 1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Binary search runs in **O(log\u202fn)** time (logarithmic in the size of the sorted array)."
+      },
+      {
+        "id": "c2f",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 328,
+        "cost_usd": 1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "212"
+      },
+      {
+        "id": "austen",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 569,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "**Jane Austen** wrote *Pride and Prejudice*."
+      },
+      {
+        "id": "short",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 574,
+        "cost_usd": 1.4e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "The ocean whispers ancient secrets, its waves dancing with endless, restless horizons."
+      },
+      {
+        "id": "prime",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 554,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "yes"
+      },
+      {
+        "id": "pow",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 574,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "1024"
+      },
+      {
+        "id": "pyhello",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 565,
+        "cost_usd": 1.3e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "```python\nprint(\"hello world\")\n```"
+      },
+      {
+        "id": "antonym",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 494,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "decrease"
+      },
+      {
+        "id": "sort",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 599,
+        "cost_usd": 1.1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "1, 2, 5, 9"
+      },
+      {
+        "id": "h2o",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 496,
+        "cost_usd": 8e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "The chemical formula of water is **H\u2082O**."
+      },
+      {
+        "id": "ice",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 642,
+        "cost_usd": 7e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Ice."
+      },
+      {
+        "id": "json2",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 577,
+        "cost_usd": 1.1e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "{\"items\": [1, 2, 3]}"
+      }
+    ]
+  }
+]
