@@ -1,0 +1,1 @@
+{"model":"smart","max_tokens":1500,"temperature":0,"messages":[{"role":"user","content":"Reverse the string 'gateway' and output only the result."}]}

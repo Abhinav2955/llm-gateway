@@ -1,4 +1,4 @@
-"""Deterministic answer-quality eval of gateway routes against live providers (no LLM judge => no judge bias).
+﻿"""Deterministic answer-quality eval of gateway routes against live providers (no LLM judge => no judge bias).
 Compares routes on accuracy / latency / accounted cost; shows what the cascade route buys you.
 
   python -m eval.quality.run_quality --base-url https://YOUR.onrender.com --key $GATEWAY_KEY --routes fast,smart,auto
@@ -67,7 +67,7 @@ def check(c: dict, text: str) -> bool:
 def run_route(client: httpx.Client, base: str, key: str, route: str, cases: list[dict], sleep: float) -> dict:
     rows = []
     for case in cases:
-        body = {"model": route, "temperature": 0, "max_tokens": 200, "messages": [{"role": "user", "content": case["prompt"]}]}
+        body = {"model": route, "temperature": 0, "max_tokens": 1000, "messages": [{"role": "user", "content": case["prompt"]}]}
         h = {"Authorization": f"Bearer {key}", "x-gateway-cache": "bypass"}
         t0 = time.perf_counter()
         r = client.post(f"{base}/v1/chat/completions", json=body, headers=h)
@@ -115,3 +115,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

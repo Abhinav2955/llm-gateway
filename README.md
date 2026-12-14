@@ -107,6 +107,22 @@ The cheap route matched the large model's accuracy at ~9% of the accounted cost.
 ## Verification
 Verified: 38 tests, eval gate, real-process streaming, two instances sharing real Redis + Postgres, LiteLLM benchmark, and the live deployment above (real Groq calls, fastembed, Render, Neon). Not verified: Cerebras/Gemini/OpenRouter providers, the Grafana dashboard rendering, and the optional promptfoo config.
 
+## Routing evaluation (live)
+A 17-question "hard" set (letter counting, multi-step arithmetic, strict formatting, nested JSON) run against the deployed service with the cache bypassed:
+
+| route | accuracy | p50 ms | p95 ms | accounted cost |
+|---|---:|---:|---:|---:|
+| fast | 100% | 643 | 763 | $0.000198 |
+| smart (120b) | 100% | 691 | 872 | $0.002158 |
+| auto (cascade) | 100% | 624 | 771 | $0.000424 |
+| adaptive | 100% | 593 | 815 | $0.000773 |
+
+What this does and does not show:
+- With the client's `max_tokens` at 200 every route scored 94%: the reasoning models (`gpt-oss`) spend most of their token budget on hidden reasoning, so answers were truncated or empty. This was a test-harness bug, not a model weakness; at 1000 tokens all routes reach 100%. Reasoning models need generous token budgets.
+- The cascade escalated live: when the small model's answer was empty or truncated the gateway retried on the large model (visible in `x-gateway-model` and `gateway_cascade_escalations_total`). The `auto` route cost ~20% of always-large at equal accuracy on this set.
+- Adaptive routing sends simple prompts to the small model and complex prompts straight to the large one (verified live: a capital-city question went to `gpt-oss-20b` in 0.4 s, a "analyze the trade-offs step by step" prompt to `gpt-oss-120b`). The classifier is a heuristic (length, code, tools, multi-question, reasoning keywords). It labelled all 17 hard-set questions "simple" because they are short and keyword-free, so tricky short questions are only protected by the cascade validator, which catches empty/truncated/unsure/invalid-JSON answers but **not confident wrong answers**. A verifier or judge step would be the next improvement.
+- This set did not separate the small and large models (both 100%), so the evidence is "same accuracy at lower cost on this set", not "the cascade rescues hard questions". 17 questions is a small sample.
+
 ## Live failover proof
 The `chaos` route puts a deliberately broken provider first (a Groq entry with an invalid API key) and Gemini second. On the live deployment, 6 of 6 requests returned HTTP 200 served by Gemini (`x-gateway-provider: gemini`, `x-gateway-fallbacks: 1`), and `/public/stats` shows the broken provider's circuit breaker `open` while `groq` and `gemini` stay `closed`. After three failures the gateway stops calling the broken provider, so later requests fail over instantly. Latency on this route (0.8-9 s) is dominated by Gemini's free-tier model, not by the failover.
 
