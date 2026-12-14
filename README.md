@@ -118,7 +118,22 @@ Measured with `python -m eval.cache_quality --embedder fastembed --threshold 0.9
 | Embedding similarity only | 90.6% | 82.9% | 3 of 38 (7.9%) |
 | + lexical guard | 96.7% | 82.9% | 1 of 38 (2.6%) |
 
-The guard cut wrong-answer risk by two thirds at no recall cost. The remaining wrong answer is a direction swap ("10 kilometers to miles" vs "10 miles to kilometers"): same words, opposite meaning, similarity above 0.98 at every threshold, so neither the threshold nor the guard can catch it. Caveat: the guard's antonym list was written after seeing these pairs, so the gain is partly in-sample; a held-out set would likely show a smaller gain. 73 pairs is small.
+The guard cut wrong-answer risk by two thirds at no recall cost. The remaining wrong answer is a direction swap ("10 kilometers to miles" vs "10 miles to kilometers"): same words, opposite meaning, similarity above 0.98 at every threshold, so neither the threshold nor the guard can catch it. Caveat: the guard's antonym list was written after seeing these pairs, so the gain is partly in-sample; see the held-out evaluation below for out-of-sample numbers.
+
+## Held-out evaluation (out-of-sample)
+44 further pairs (22 paraphrases, 22 hard negatives) were written after the guard was frozen; nothing was tuned on them. Same embedder (`all-MiniLM-L6-v2`), threshold 0.90.
+
+| | Precision | Recall | Wrong answers served |
+|---|---:|---:|---:|
+| Embedding similarity only | 77.8% | 63.6% | 4 of 22 (18.2%) |
+| + lexical guard | 86.7% | 59.1% | 2 of 22 (9.1%) |
+
+- The guard halves wrong answers out of sample, at a cost of ~4 points of recall.
+- Out-of-sample error (9.1%) is higher than on the tuning set (2.6%), as expected. With 22 negatives the 95% interval is roughly 2.5%-28%, so treat it as indicative.
+- The antonym list generalises poorly: guard-only blocks 27% of held-out wrong-intent pairs vs 82% in-sample. Most of the guard's value comes from numbers, negation and named entities.
+- Remaining wrong answers: a direction swap ("string to integer" vs "integer to string") and "quickly" vs "slowly" (not in the antonym list; deliberately not added, to keep the set held-out).
+- Threshold sweep: wrong answers stay at 2 from 0.85 to 0.94 while recall falls from 86% to 59% at 0.90. 0.90 was kept because 44 pairs cannot justify moving it and precision matters more than hit rate.
+- Implication: use the semantic layer for low-stakes, FAQ-style traffic with short TTLs; use the `x-gateway-cache: bypass` header or exact-match only where a wrong cached answer is costly.
 
 ## Limits / next steps
 Semantic index is in-process (per instance; use RedisVL/pgvector to share it); counters reset on restart without Redis; no Alembic migrations (`create_all`); the lexical guard is English-only and heuristic; cascade is non-streaming only; tool-calling and multimodal requests bypass the cache.
