@@ -75,7 +75,8 @@ class LiveStats:
         self.hedge_wins += 1 if ev.get("hedged") else 0
         if ev["status"] < 400:
             self.lat["hit" if layer in ("exact", "semantic", "coalesced") else "miss"].append(ev["latency_ms"])
-            self.overhead.append(ev["overhead_ms"])
+            if ev.get("clean", True):
+                self.overhead.append(ev["overhead_ms"])
 
     def snapshot(self) -> dict:
         hits = self.layers["exact"] + self.layers["semantic"] + self.layers["coalesced"]

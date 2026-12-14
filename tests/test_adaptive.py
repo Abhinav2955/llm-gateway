@@ -66,3 +66,22 @@ async def test_routing_decisions_exported(env):
     m = (await env.client.get("/metrics")).text
     assert 'gateway_routing_decisions_total{decision="simple",route="adaptive"} 1.0' in m
     assert 'gateway_routing_decisions_total{decision="complex",route="adaptive"} 1.0' in m
+
+
+def _overhead_count(metrics_text: str) -> float:
+    for ln in metrics_text.splitlines():
+        if ln.startswith('gateway_overhead_seconds_count{cache="miss"}'):
+            return float(ln.split()[-1])
+    return 0.0
+
+
+async def test_overhead_metric_excludes_failovers_hedges_and_escalations(env):
+    await env.chat("plain request", model="fast")
+    base = _overhead_count((await env.client.get("/metrics")).text)
+    assert base == 1.0
+    await env.chat("failover request", model="resilient")
+    await env.chat("hedged request", model="hedged")
+    await env.chat("what is life", model="adaptive_unsure")
+    assert _overhead_count((await env.client.get("/metrics")).text) == base
+    await env.chat("another plain request", model="fast")
+    assert _overhead_count((await env.client.get("/metrics")).text) == base + 1

@@ -228,7 +228,7 @@ class Gateway:
     async def _account(self, rc: RC, *, status: int, layer: str, provider: str | None = None, model: str | None = None,
                        usage: tuple[int, int] = (0, 0), cost: float = 0.0, avoided: float = 0.0, saved_tokens: int = 0,
                        upstream_ms: float = 0.0, fallbacks: int = 0, hedged: bool = False, error: str | None = None,
-                       overhead_ms: float | None = None) -> float:
+                       overhead_ms: float | None = None, clean: bool = True) -> float:
         latency = (time.perf_counter() - rc.t0) * 1000
         p, c = usage
         overhead = max(0.0, latency - upstream_ms) if overhead_ms is None else overhead_ms
@@ -236,7 +236,8 @@ class Gateway:
         m.requests.labels(rn, str(status), layer, str(rc.stream).lower()).inc()
         if status < 400:
             m.duration.labels(rn, layer).observe(latency / 1000)
-            m.overhead.labels(layer).observe(overhead / 1000)
+            if clean:  # failovers, hedge waits and cascade retries are not gateway work
+                m.overhead.labels(layer).observe(overhead / 1000)
             m.tokens.labels(rn, "prompt").inc(p)
             m.tokens.labels(rn, "completion").inc(c)
             if saved_tokens:
@@ -251,7 +252,7 @@ class Gateway:
         self.recorder.record(dict(
             request_id=rc.rid, key_id=rc.ctx.id, tenant=rc.ctx.tenant, route=rn, model=model, provider=provider,
             cache_layer=layer, status=status, stream=rc.stream, prompt_tokens=p, completion_tokens=c, cost_usd=cost,
-            avoided_usd=avoided, latency_ms=latency, upstream_ms=upstream_ms, overhead_ms=overhead, fallbacks=fallbacks,
+            avoided_usd=avoided, latency_ms=latency, upstream_ms=upstream_ms, overhead_ms=overhead, clean=clean, fallbacks=fallbacks,
             hedged=hedged, error=(error or None) and error[:300]))
         finish_span(rc.span, **{"gen_ai.provider.name": provider, "gen_ai.response.model": model,
                                 "gen_ai.usage.input_tokens": p, "gen_ai.usage.output_tokens": c,
@@ -381,7 +382,8 @@ class Gateway:
         latency = await self._account(
             rc, status=200, layer=layer, provider=res.target.provider, model=res.target.model, usage=(p, c) if leader else (0, 0),
             cost=full_cost if leader else 0.0, avoided=0.0 if leader else full_cost, saved_tokens=0 if leader else p + c,
-            upstream_ms=res.upstream_ms if leader else 0.0, fallbacks=res.fallbacks, hedged=res.hedged)
+            upstream_ms=res.upstream_ms if leader else 0.0, fallbacks=res.fallbacks, hedged=res.hedged,
+            clean=not (res.fallbacks or res.hedged or res.escalations))
         hdr = self._headers(rc, layer, provider=res.target.provider, model=res.target.model, sim=sim, latency=latency,
                             cost=full_cost if leader else 0.0, fallbacks=res.fallbacks, hedged=res.hedged)
         return JSONResponse(data, headers=hdr)
@@ -485,7 +487,8 @@ class Gateway:
             status = 200 if ok else (499 if error == "client disconnected" else 502)
             await self._account(rc, status=status, layer="miss", provider=res.target.provider, model=res.target.model,
                                 usage=(p, c), cost=cost, upstream_ms=res.upstream_ms, fallbacks=res.fallbacks, hedged=res.hedged,
-                                error=error, overhead_ms=max(0.0, first_ms - res.upstream_ms) if first_ms else 0.0)
+                                error=error, overhead_ms=max(0.0, first_ms - res.upstream_ms) if first_ms else 0.0,
+                                clean=not (res.fallbacks or res.hedged))
 
     # ------------------------------------------------------------------ views
     def providers_view(self) -> dict:

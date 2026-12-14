@@ -83,7 +83,7 @@
    },
    "targets": [
     {
-     "expr": "sum(rate(gateway_requests_total{status=~\"4..|5..\"}[$__rate_interval]))/sum(rate(gateway_requests_total[$__rate_interval]))",
+     "expr": "(sum(rate(gateway_requests_total{status=~\"4..|5..\"}[$__rate_interval])) or vector(0)) / sum(rate(gateway_requests_total[$__rate_interval]))",
      "refId": "A"
     }
    ],
@@ -97,7 +97,7 @@
   {
    "id": 4,
    "type": "stat",
-   "title": "Gateway overhead p95",
+   "title": "Gateway overhead p95 (clean requests)",
    "gridPos": {
     "x": 12,
     "y": 0,
