@@ -36,10 +36,17 @@ async def worker(c: httpx.AsyncClient, key: str, stop: float, stats: Counter, wi
     while time.time() < stop:
         n += 1
         route, q = pick(n)
+        stream_req = route == "fast" and q.startswith("unique question") and random.random() < 0.5  # fills the TTFT panel
         try:
-            r = await c.post("/v1/chat/completions", headers={"Authorization": f"Bearer {key}"},
-                             json={"model": route, "messages": [{"role": "user", "content": q}]}, timeout=30)
-            stats[(r.status_code, r.headers.get("x-gateway-cache", "-"))] += 1
+            body = {"model": route, "messages": [{"role": "user", "content": q}], **({"stream": True} if stream_req else {})}
+            if stream_req:
+                async with c.stream("POST", "/v1/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body, timeout=30) as r:
+                    async for _ in r.aiter_lines():
+                        pass
+                    stats[(r.status_code, "stream:" + r.headers.get("x-gateway-cache", "-"))] += 1
+            else:
+                r = await c.post("/v1/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body, timeout=30)
+                stats[(r.status_code, r.headers.get("x-gateway-cache", "-"))] += 1
         except httpx.HTTPError as e:
             stats[("error", type(e).__name__)] += 1
         await asyncio.sleep(random.uniform(0.05, 0.4))

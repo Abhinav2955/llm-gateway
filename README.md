@@ -151,6 +151,13 @@ The guard cut wrong-answer risk by two thirds at no recall cost. The remaining w
 - Threshold sweep: wrong answers stay at 2 from 0.85 to 0.94 while recall falls from 86% to 59% at 0.90. 0.90 was kept because 44 pairs cannot justify moving it and precision matters more than hit rate.
 - Implication: use the semantic layer for low-stakes, FAQ-style traffic with short TTLs; use the `x-gateway-cache: bypass` header or exact-match only where a wrong cached answer is costly.
 
+## Observability
+Grafana dashboard (provisioned from `deploy/grafana`) fed by the gateway's Prometheus metrics, under mixed synthetic traffic (cache hits and misses, a 40%-flaky provider, hedged and cascaded routes, streaming):
+
+![Grafana dashboard](docs/grafana-dashboard.png)
+
+Gateway overhead (p95, requests with no failover, hedge or escalation) was single-digit milliseconds under 6 concurrent workers in Docker; the quiet in-process benchmark measures about 1 ms. Failover waits, hedge delays and cascade retries are deliberately excluded from this number because they are upstream time, not gateway work. Reproduce with `docker compose up --build` and `python scripts/traffic.py`.
+
 ## Limits / next steps
 Semantic index is in-process (per instance; use RedisVL/pgvector to share it); counters reset on restart without Redis; no Alembic migrations (`create_all`); the lexical guard is English-only and heuristic; cascade is non-streaming only; tool-calling and multimodal requests bypass the cache.
 
