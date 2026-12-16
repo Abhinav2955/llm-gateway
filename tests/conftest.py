@@ -21,6 +21,7 @@ BASE = {
                      {"provider": "mock2", "model": "mock-large", "price_in": 0.6, "price_out": 0.8}]},
         {"name": "adaptive_unsure", "strategy": "adaptive",
          "targets": [{"provider": "mock", "model": "mock-unsure-small"}, {"provider": "mock2", "model": "mock-large"}]},
+        {"name": "tooly", "targets": [{"provider": "mock", "model": "mock-tool", "price_in": 1, "price_out": 2}]},
         {"name": "slow", "targets": [{"provider": "mock", "model": "mock-slow-300"}]},
     ],
     "cache": {"semantic_threshold": 0.8},

@@ -86,7 +86,8 @@ def test_cacheability_and_semantic_text():
     ok = {"messages": [{"role": "user", "content": "hi"}], "temperature": 0.0}
     assert is_cacheable(ok, 0.3, True)
     assert not is_cacheable({**ok, "temperature": 0.9}, 0.3, True)
-    assert not is_cacheable({**ok, "tools": []}, 0.3, True)
+    assert not is_cacheable({**ok, "functions": []}, 0.3, True)  # legacy function-calling still bypasses the cache
+    assert is_cacheable({**ok, "tools": [{"type": "function"}]}, 0.3, True)  # tool requests: exact cache only
     assert not is_cacheable({"messages": ok["messages"]}, 0.3, False)
     assert semantic_text(ok, 1) == "hi"
     assert semantic_text({"messages": [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}, {"role": "user", "content": "c"}]}, 1) is None

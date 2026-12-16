@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 
 from . import __version__
 from .cache import ExactCache, SemanticCache, exact_key, is_cacheable, semantic_partition, semantic_text
+from .complexity import classify
 from .config import GatewayConfig, RouteCfg, Settings, TargetCfg, normalize_db_url
 from .db import Database, hash_key
 from .embedder import make_embedder
@@ -117,10 +118,28 @@ class Gateway:
     async def startup(self) -> None:
         try:
             await asyncio.wait_for(self.db.init(), timeout=20)
+            await self._restore_budgets()
         except Exception as e:  # noqa: BLE001
             log.warning("database init failed (%s); running degraded, will retry", e)
             self._db_task = asyncio.create_task(self._db_retry())
         self.recorder.start()
+
+    async def _restore_budgets(self) -> None:
+        """Rebuild today's budget counters from the usage log so a restart cannot reset daily limits.
+        (Usage is flushed every few seconds, so a hard crash can lose at most one flush interval.)"""
+        try:
+            rows = await self.db.today_billed_usage()
+            day = time.strftime("%Y%m%d", time.gmtime())
+            for key_id, tenant, tokens, cost in rows:
+                bucket = f"k{key_id}" if key_id else f"t:{tenant}"
+                for suffix, value in (("tok", int(tokens or 0)), ("usd", int((cost or 0) * 1e6))):
+                    k = f"bud:{bucket}:{day}:{suffix}"
+                    if value > int(await self.store.get(k) or 0):  # never lower a counter another instance already advanced
+                        await self.store.set(k, value, ttl=90000)
+            if rows:
+                log.info("restored budget counters for %d bucket(s) from the usage log", len(rows))
+        except Exception as e:  # noqa: BLE001
+            log.warning("budget restore failed: %s", e)
 
     async def _db_retry(self) -> None:
         delay = 3.0
@@ -130,6 +149,7 @@ class Gateway:
             try:
                 await asyncio.wait_for(self.db.init(), timeout=20)
                 log.info("database connected")
+                await self._restore_budgets()
             except Exception as e:  # noqa: BLE001
                 log.warning("database retry failed: %s", e)
 
@@ -296,12 +316,17 @@ class Gateway:
         req = self._prepare(body)
         stream = bool(body.get("stream"))
         wants_usage = bool((body.get("stream_options") or {}).get("include_usage"))
+        # Cascade / adaptive-simple answers must be validated before any token reaches the client, so for
+        # stream=true we run them to completion internally and replay the validated answer as SSE.
+        buffered = stream and "tools" not in req and (route.strategy == "cascade" or (
+            route.strategy == "adaptive" and classify(req, route.adaptive_max_chars, route.adaptive_keywords)[0] == "simple"))
         await self._enforce(ctx)
         span = start_span("gateway.chat", **{"gen_ai.operation.name": "chat", "gen_ai.request.model": route.name,
                                              "gateway.request_id": rid, "gateway.tenant": ctx.tenant, "gateway.stream": stream})
         rc = RC(ctx, route, rid, t0, span, stream)
         cc = self.cfg.cache
         cacheable = bool(self.exact is not None and route.cache and not bypass_cache
+                         and not (stream and "tools" in req)  # tool-call deltas are not replayable: bypass for streams
                          and is_cacheable(req, cc.max_temperature, cc.cache_when_temperature_unset))
         ekey = exact_key(ctx.tenant, route.name, req) if cacheable else None
         sem_part = sem_text = sem_emb = None
@@ -330,8 +355,10 @@ class Gateway:
                     except Exception as e:  # noqa: BLE001  fail open: a broken embedder must not break serving
                         log.warning("semantic cache lookup failed: %s", e)
                         sem_part = sem_emb = None
+                else:  # multi-turn, tools, multimodal, or non-Latin script: exact cache only
+                    self.metrics.cache_events.labels("semantic", "skip").inc()
 
-        if stream:
+        if stream and not buffered:
             try:
                 res = await self.router.open_stream(route, req)
             except (AllUpstreamsFailed, ClientRequestError) as e:
@@ -377,7 +404,10 @@ class Gateway:
         p = int(u.get("prompt_tokens") or _est_tokens(_messages_text(req["messages"])))
         c = int(u.get("completion_tokens") or _est_tokens(content))
         full_cost = _target_cost(res.target, p, c)
-        if leader and cacheable and (data["choices"][0].get("finish_reason") == "stop") and content.strip():
+        msg = data["choices"][0].get("message") or {}
+        finish = data["choices"][0].get("finish_reason")
+        storable = (finish == "stop" and content.strip()) or (finish == "tool_calls" and msg.get("tool_calls"))
+        if leader and cacheable and storable:
             await self._store_cache(ekey, sem_part, sem_text, sem_emb, data, p, c, full_cost, res.target)
         latency = await self._account(
             rc, status=200, layer=layer, provider=res.target.provider, model=res.target.model, usage=(p, c) if leader else (0, 0),
@@ -386,6 +416,11 @@ class Gateway:
             clean=not (res.fallbacks or res.hedged or res.escalations))
         hdr = self._headers(rc, layer, provider=res.target.provider, model=res.target.model, sim=sim, latency=latency,
                             cost=full_cost if leader else 0.0, fallbacks=res.fallbacks, hedged=res.hedged)
+        if buffered:
+            data.setdefault("id", "chatcmpl-" + uuid.uuid4().hex[:24])
+            data.setdefault("created", int(time.time()))
+            return StreamingResponse(self._replay(data, wants_usage), media_type="text/event-stream",
+                                     headers={**hdr, "x-gateway-buffered-stream": "1", "cache-control": "no-cache"})
         return JSONResponse(data, headers=hdr)
 
     async def _store_cache(self, ekey, sem_part, sem_text, sem_emb, data, p, c, cost, target) -> None:

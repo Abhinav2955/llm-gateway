@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import time
+import unicodedata
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,6 +21,8 @@ import numpy as np
 _NEG = {
     "not", "no", "never", "without", "cannot", "cant", "dont", "doesnt", "didnt", "isnt", "arent", "wasnt",
     "werent", "wont", "couldnt", "shouldnt", "wouldnt", "havent", "hasnt", "none", "nothing", "neither", "nor",
+    "nunca", "sin", "jamais", "pas", "sans", "nicht", "kein", "keine", "nie", "ohne",  # es / fr / de
+    "nahi", "nahin", "bina",  # Hinglish
 }
 _WORD = re.compile(r"[A-Za-z0-9]+(?:'[A-Za-z]+)?")
 _NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -34,6 +37,7 @@ _NUMWORDS.update({"thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "
 
 def _numbers(text: str) -> set[str]:
     """Digits and spelled-out numbers normalised to one form: 'three' == '3', but 'five' != 'ten'."""
+    text = re.sub(r"\d", lambda m: str(int(m.group())), text)  # Arabic-Indic / Devanagari digits -> ASCII
     nums = {n.replace(",", "") for n in _NUM.findall(text)}
     nums |= {_NUMWORDS[w] for w in re.findall(r"[a-z]+", text.lower()) if w in _NUMWORDS}
     return nums
@@ -98,7 +102,7 @@ def _h(obj: Any) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
-_SAMPLING = ("temperature", "top_p", "max_tokens", "max_completion_tokens", "stop", "response_format", "seed")
+_SAMPLING = ("temperature", "top_p", "max_tokens", "max_completion_tokens", "stop", "response_format", "seed", "tools", "tool_choice")
 
 
 def exact_key(tenant: str, route: str, req: dict) -> str:
@@ -119,16 +123,46 @@ def semantic_partition(tenant: str, route: str, req: dict) -> str:
 
 def semantic_text(req: dict, max_user_turns: int) -> str | None:
     """Text to embed, or None if this request must not use the semantic layer (multi-turn, tools, multimodal)."""
+    if req.get("tools"):
+        return None
     msgs = [m for m in req.get("messages", []) if m.get("role") not in ("system", "developer")]
     if not msgs or any(m.get("role") != "user" or not isinstance(m.get("content"), str) for m in msgs):
         return None
     if len(msgs) > max_user_turns:
         return None
-    return "\n".join(m["content"].strip() for m in msgs)
+    text = "\n".join(m["content"].strip() for m in msgs)
+    return text if _latin_ratio(text) >= 0.9 else None  # the embedder is English/Latin-script: no semantic matching otherwise
+
+
+def _latin_ratio(text: str) -> float:
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return 1.0
+    return sum(1 for c in letters if unicodedata.name(c, "").startswith("LATIN")) / len(letters)
+
+
+def _content_ok(m: dict) -> bool:
+    c = m.get("content")
+    if isinstance(c, str):
+        return True
+    if c is None:
+        return bool(m.get("tool_calls"))
+    if not isinstance(c, list):
+        return False
+    for part in c:
+        if not isinstance(part, dict):
+            return False
+        if part.get("type") == "text":
+            continue
+        # data: URIs are immutable; remote image URLs can change under the same address, so they are not cached
+        if part.get("type") == "image_url" and str((part.get("image_url") or {}).get("url", "")).startswith("data:"):
+            continue
+        return False
+    return True
 
 
 def is_cacheable(req: dict, max_temperature: float, when_unset: bool) -> bool:
-    if req.get("n") not in (None, 1) or any(k in req for k in ("tools", "functions", "tool_choice")):
+    if req.get("n") not in (None, 1) or "functions" in req:
         return False
     t = req.get("temperature")
     if t is None:
@@ -136,7 +170,7 @@ def is_cacheable(req: dict, max_temperature: float, when_unset: bool) -> bool:
             return False
     elif float(t) > max_temperature:
         return False
-    return all(isinstance(m.get("content"), str) for m in req.get("messages", []))
+    return all(_content_ok(m) for m in req.get("messages", []))
 
 
 # --------------------------------------------------------------------------- exact layer

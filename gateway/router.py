@@ -65,6 +65,8 @@ def validate_response(data: dict, req: dict) -> tuple[bool, str]:
         finish = ch.get("finish_reason")
     except Exception:  # noqa: BLE001
         return False, "malformed"
+    if (ch.get("message") or {}).get("tool_calls"):
+        return True, "ok"
     if not content.strip():
         return False, "empty"
     if finish == "length":

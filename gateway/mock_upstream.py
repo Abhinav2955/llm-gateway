@@ -75,6 +75,11 @@ def create_mock_app(ttft_ms: float | None = None, token_ms: float | None = None,
         p_tok = sum(len(str(m.get("content", "")).split()) for m in msgs) + 4
         usage = {"prompt_tokens": p_tok, "completion_tokens": len(words), "total_tokens": p_tok + len(words)}
         cid, created = f"chatcmpl-mock{int(time.time()*1000)}", int(time.time())
+        message = {"role": "assistant", "content": text}
+        if "tool" in d:
+            finish = "tool_calls"
+            message = {"role": "assistant", "content": None, "tool_calls": [
+                {"id": "call_1", "type": "function", "function": {"name": "get_weather", "arguments": json.dumps({"city": "Kolkata"})}}]}
 
         if "badjson" in d:
             await asyncio.sleep(delay)
@@ -84,7 +89,7 @@ def create_mock_app(ttft_ms: float | None = None, token_ms: float | None = None,
             await asyncio.sleep(delay + len(words) * token_ms / 1000)
             return JSONResponse({
                 "id": cid, "object": "chat.completion", "created": created, "model": model,
-                "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": finish}],
+                "choices": [{"index": 0, "message": message, "finish_reason": finish}],
                 "usage": usage,
             })
 

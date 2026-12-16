@@ -138,6 +138,16 @@ class Database:
             await s.execute(insert(UsageLog), rows)
             await s.commit()
 
+    async def today_billed_usage(self) -> list[tuple]:
+        """(key_id, tenant, tokens, cost_usd) billed so far today (UTC): used to restore budget counters after a restart."""
+        start = _now().replace(hour=0, minute=0, second=0, microsecond=0)
+        q = (select(UsageLog.key_id, UsageLog.tenant, func.sum(UsageLog.prompt_tokens + UsageLog.completion_tokens),
+                    func.sum(UsageLog.cost_usd))
+             .where(UsageLog.ts >= start, UsageLog.cache_layer == "miss", UsageLog.status < 400)
+             .group_by(UsageLog.key_id, UsageLog.tenant))
+        async with self.sessions() as s:
+            return [tuple(r) for r in (await s.execute(q)).all()]
+
     async def usage_summary(self, hours: int = 24) -> list[dict]:
         since = _now() - timedelta(hours=hours)
         q = (select(UsageLog.route, UsageLog.cache_layer, func.count(), func.sum(UsageLog.prompt_tokens),
