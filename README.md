@@ -159,6 +159,17 @@ Grafana dashboard (provisioned from `deploy/grafana`) fed by the gateway's Prome
 Gateway overhead (p95, requests with no failover, hedge or escalation) was single-digit milliseconds under 6 concurrent workers in Docker; the quiet in-process benchmark measures about 1 ms. Failover waits, hedge delays and cascade retries are deliberately excluded from this number because they are upstream time, not gateway work. Reproduce with `docker compose up --build` and `python scripts/traffic.py`.
 
 ## Limits / next steps
-Semantic index is in-process (per instance; use RedisVL/pgvector to share it); counters reset on restart without Redis; no Alembic migrations (`create_all`); the lexical guard is English-only and heuristic; cascade is non-streaming only; tool-calling and multimodal requests bypass the cache.
+**Resolved:**
+- Daily token/cost budgets are rebuilt from the usage log after a restart. Verified live: a key that exhausted its budget stayed blocked after the service restarted. A hard crash can lose at most one usage-flush interval (20 s) of accounting.
+- `stream: true` works on cascade and adaptive routes: the answer is validated internally and replayed as SSE (`x-gateway-buffered-stream: 1`). Trade-off: the client sees tokens only after the small model finishes. Complex adaptive prompts still stream live.
+- Tool-call responses and multimodal requests (text parts, `data:` image URIs) are cached exact-match only. Remote image URLs and streaming tool calls bypass the cache.
+- Prompts in non-Latin scripts skip the semantic layer (the embedder is English/Latin-script) and use the exact cache. The guard normalises Unicode digits and knows Spanish, French, German and Hinglish negation words.
+
+**Remaining:**
+- The semantic index is in-process per instance and the cache is lost on restart. Next step: opt-in persistence to Postgres (stores prompt text, so it needs a retention decision). pgvector sharing only matters with more than one instance.
+- Rate-limit windows reset on restart unless `REDIS_URL` is set (budgets do not).
+- No Alembic migrations (`create_all` at startup).
+- The lexical guard is heuristic and its antonym list generalises weakly (see the held-out evaluation). Multilingual semantic matching needs a multilingual embedder, which is memory-heavy for a 512 MB instance.
+- The adaptive classifier is a heuristic, and the cascade validator does not catch confident wrong answers.
 
 See `docs/DESIGN.md` for decisions and trade-offs.
