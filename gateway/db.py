@@ -7,7 +7,21 @@ import logging
 import random
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Boolean, DateTime, Float, Integer, String, func, insert, select, update
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    delete,
+    func,
+    insert,
+    select,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -63,6 +77,22 @@ class UsageLog(Base):
     fallbacks: Mapped[int] = mapped_column(Integer, default=0)
     hedged: Mapped[bool] = mapped_column(Boolean, default=False)
     error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class CacheEntry(Base):
+    """Opt-in persisted cache (CACHE_PERSIST=1). prompt_text is the PII-masked prompt; rows expire with the cache TTL."""
+    __tablename__ = "cache_entries"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ekey: Mapped[str] = mapped_column(String(80), index=True)
+    tenant: Mapped[str] = mapped_column(String(100), index=True)
+    route: Mapped[str] = mapped_column(String(100))
+    partition: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    prompt_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    embedder: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    embedding: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    entry: Mapped[dict] = mapped_column(JSON)
+    created_ts: Mapped[float] = mapped_column(Float, index=True)
+    expires_ts: Mapped[float] = mapped_column(Float, index=True)
 
 
 _USAGE_COLS = {c.name for c in UsageLog.__table__.columns} - {"id", "ts"}
@@ -128,6 +158,34 @@ class Database:
             r = await s.execute(update(ApiKey).where(ApiKey.id == key_id).values(active=False))
             await s.commit()
             return r.rowcount > 0
+
+    # ---- persisted cache
+    async def insert_cache_entries(self, rows: list[dict]) -> None:
+        if rows:
+            async with self.sessions() as s:
+                await s.execute(insert(CacheEntry), rows)
+                await s.commit()
+
+    async def load_cache_entries(self, limit: int) -> list[CacheEntry]:
+        import time as _t
+
+        q = select(CacheEntry).where(CacheEntry.expires_ts > _t.time()).order_by(CacheEntry.created_ts.desc()).limit(limit)
+        async with self.sessions() as s:
+            return list((await s.execute(q)).scalars())
+
+    async def purge_expired_cache(self) -> int:
+        import time as _t
+
+        async with self.sessions() as s:
+            r = await s.execute(delete(CacheEntry).where(CacheEntry.expires_ts <= _t.time()))
+            await s.commit()
+            return r.rowcount or 0
+
+    async def purge_cache(self) -> int:
+        async with self.sessions() as s:
+            r = await s.execute(delete(CacheEntry))
+            await s.commit()
+            return r.rowcount or 0
 
     # ---- usage
     async def insert_usage(self, events: list[dict]) -> None:

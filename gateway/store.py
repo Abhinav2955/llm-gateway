@@ -51,6 +51,12 @@ class MemoryStore:
     async def delete(self, key: str) -> None:
         self._d.pop(key, None)
 
+    async def clear_prefix(self, prefix: str) -> int:
+        keys = [k for k in self._d if k.startswith(prefix)]
+        for k in keys:
+            self._d.pop(k, None)
+        return len(keys)
+
     async def ping(self) -> bool:
         return True
 
@@ -100,6 +106,16 @@ class RedisStore:
             await self._r.delete(key)
         except Exception as e:  # noqa: BLE001
             self._err("delete", e)
+
+    async def clear_prefix(self, prefix: str) -> int:
+        n = 0
+        try:
+            async for k in self._r.scan_iter(match=prefix + "*", count=500):
+                await self._r.delete(k)
+                n += 1
+        except Exception as e:  # noqa: BLE001
+            self._err("clear_prefix", e)
+        return n
 
     async def ping(self) -> bool:
         try:

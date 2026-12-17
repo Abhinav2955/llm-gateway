@@ -36,14 +36,14 @@
   },
   "e2e": {
     "overhead": {
-      "direct_p50_ms": 0.503,
-      "direct_p95_ms": 0.747,
-      "gateway_miss_p50_ms": 1.434,
-      "gateway_miss_p95_ms": 2.067,
-      "overhead_p50_ms": 0.931,
-      "overhead_p95_ms": 1.32,
-      "gateway_hit_p50_ms": 0.631,
-      "gateway_hit_p95_ms": 0.99
+      "direct_p50_ms": 0.482,
+      "direct_p95_ms": 0.566,
+      "gateway_miss_p50_ms": 1.305,
+      "gateway_miss_p95_ms": 1.62,
+      "overhead_p50_ms": 0.823,
+      "overhead_p95_ms": 1.054,
+      "gateway_hit_p50_ms": 0.598,
+      "gateway_hit_p95_ms": 0.869
     },
     "cache": {
       "requests": 180,
@@ -54,13 +54,13 @@
       "requests": 300,
       "gateway_success_rate": 1.0,
       "direct_success_rate": 0.65,
-      "p95_ms": 2.66
+      "p95_ms": 2.13
     },
     "hedge": {
       "primary_latency_ms": 1500,
       "hedge_after_ms": 150,
-      "p50_ms": 155.9,
-      "p95_ms": 159.4
+      "p50_ms": 156.9,
+      "p95_ms": 169.9
     },
     "cascade": {
       "requests": 30,

@@ -261,10 +261,18 @@ class SemanticCache:
             self._total -= 1
         return SemanticResult(found, best, guard_rejected and found is None, emb)
 
-    async def add(self, partition: str, emb: np.ndarray, text: str, entry: dict) -> None:
+    def clear(self) -> int:
+        n = self._total
+        self._parts.clear()
+        self._total = 0
+        return n
+
+    async def add(self, partition: str, emb: np.ndarray, text: str, entry: dict,
+                  created: float | None = None, expires: float | None = None) -> None:
         part = self._parts.setdefault(partition, _Part(emb.shape[0]))
-        now = time.time()
-        part.add(emb, {"text": text, "entry": entry, "created": now, "expires": now + self.ttl})
+        created = time.time() if created is None else created
+        part.add(emb, {"text": text, "entry": entry, "created": created,
+                       "expires": created + self.ttl if expires is None else expires})
         self._total += 1
         while self._total > self.max_entries:  # evict globally-oldest entry inside the fullest partition
             biggest = max(self._parts.values(), key=lambda p: p.n)

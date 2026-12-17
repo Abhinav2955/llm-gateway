@@ -111,6 +111,7 @@ class Settings(BaseSettings):
     admin_key: str | None = None
     bootstrap_key: str | None = None  # idempotently creates an API key at startup (handy on PaaS)
     demo_enabled: bool = True
+    cache_persist: bool = False  # opt-in: persist cached prompts/responses to Postgres for warm restarts
     embedder: str | None = None  # override cache.embedder from env: hash | fastembed
     metrics_token: str | None = None  # if set, /metrics requires "Authorization: Bearer <token>"
     usage_flush_interval_s: float = 20.0

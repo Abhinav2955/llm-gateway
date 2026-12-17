@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import numpy as np
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
@@ -113,16 +114,23 @@ class Gateway:
         self.inflight: dict[str, asyncio.Future] = {}
         self._auth_cache: dict[str, tuple[KeyCtx, float]] = {}
         self._db_task: asyncio.Task | None = None
+        self.persist = bool(settings.cache_persist and self.exact is not None)
+        self._persist_q: list[dict] = []
+        self._persist_task: asyncio.Task | None = None
+        self._last_purge = 0.0
 
     # ------------------------------------------------------------------ lifecycle
     async def startup(self) -> None:
         try:
             await asyncio.wait_for(self.db.init(), timeout=20)
             await self._restore_budgets()
+            await self._warm_cache()
         except Exception as e:  # noqa: BLE001
             log.warning("database init failed (%s); running degraded, will retry", e)
             self._db_task = asyncio.create_task(self._db_retry())
         self.recorder.start()
+        if self.persist:
+            self._persist_task = asyncio.create_task(self._persist_loop())
 
     async def _restore_budgets(self) -> None:
         """Rebuild today's budget counters from the usage log so a restart cannot reset daily limits.
@@ -141,6 +149,57 @@ class Gateway:
         except Exception as e:  # noqa: BLE001
             log.warning("budget restore failed: %s", e)
 
+    # ------------------------------------------------------------------ opt-in cache persistence
+    async def _warm_cache(self) -> None:
+        """Reload unexpired cache entries from Postgres so a restart/redeploy does not start cold."""
+        if not self.persist:
+            return
+        try:
+            cc, now = self.cfg.cache, time.time()
+            n_exact = n_sem = 0
+            for r in reversed(await self.db.load_cache_entries(cc.semantic_max_entries)):  # oldest first: newest survive eviction
+                exact_ttl = r.created_ts + cc.exact_ttl_s - now
+                if exact_ttl > 0:
+                    await self.store.set(r.ekey, r.entry, ttl=exact_ttl)
+                    n_exact += 1
+                sem_exp = r.created_ts + cc.semantic_ttl_s
+                if (self.sem is not None and r.embedding and r.partition and r.prompt_text and sem_exp > now
+                        and r.embedder == self.sem.embedder.name):
+                    emb = np.frombuffer(r.embedding, dtype=np.float32)
+                    if emb.shape[0] == self.sem.embedder.dim:  # skip rows written by a different embedder
+                        await self.sem.add(r.partition, emb.copy(), r.prompt_text, r.entry, created=r.created_ts, expires=sem_exp)
+                        n_sem += 1
+            log.info("cache warm-start: %d exact, %d semantic entries restored", n_exact, n_sem)
+        except Exception as e:  # noqa: BLE001
+            log.warning("cache warm-start failed: %s", e)
+
+    async def _flush_cache(self) -> None:
+        while self._persist_q:
+            batch, self._persist_q = self._persist_q[:500], self._persist_q[500:]
+            try:
+                await self.db.insert_cache_entries(batch)
+                if time.time() - self._last_purge > 3600:
+                    self._last_purge = time.time()
+                    await self.db.purge_expired_cache()
+            except Exception as e:  # noqa: BLE001
+                log.warning("cache persist failed, dropped %d entries: %s", len(batch), e)
+
+    async def _persist_loop(self) -> None:
+        while True:
+            await asyncio.sleep(self.settings.usage_flush_interval_s)
+            await self._flush_cache()
+
+    async def purge_cache(self) -> dict:
+        """Forget everything: persisted rows, exact entries and the semantic index."""
+        n_db = 0
+        try:
+            n_db = await self.db.purge_cache()
+        except Exception as e:  # noqa: BLE001
+            log.warning("cache purge (db) failed: %s", e)
+        self._persist_q.clear()
+        return {"db_rows_deleted": n_db, "exact_entries_cleared": await self.store.clear_prefix("ec:"),
+                "semantic_entries_cleared": self.sem.clear() if self.sem is not None else 0}
+
     async def _db_retry(self) -> None:
         delay = 3.0
         while not self.db.ok:
@@ -150,12 +209,17 @@ class Gateway:
                 await asyncio.wait_for(self.db.init(), timeout=20)
                 log.info("database connected")
                 await self._restore_budgets()
+                await self._warm_cache()
             except Exception as e:  # noqa: BLE001
                 log.warning("database retry failed: %s", e)
 
     async def shutdown(self) -> None:
         if self._db_task:
             self._db_task.cancel()
+        if self._persist_task:
+            self._persist_task.cancel()
+            await asyncio.gather(self._persist_task, return_exceptions=True)
+        await self._flush_cache()
         await self.recorder.stop()
         for p in self.providers.values():
             await p.aclose()
@@ -408,7 +472,7 @@ class Gateway:
         finish = data["choices"][0].get("finish_reason")
         storable = (finish == "stop" and content.strip()) or (finish == "tool_calls" and msg.get("tool_calls"))
         if leader and cacheable and storable:
-            await self._store_cache(ekey, sem_part, sem_text, sem_emb, data, p, c, full_cost, res.target)
+            await self._store_cache(rc, ekey, sem_part, sem_text, sem_emb, data, p, c, full_cost, res.target)
         latency = await self._account(
             rc, status=200, layer=layer, provider=res.target.provider, model=res.target.model, usage=(p, c) if leader else (0, 0),
             cost=full_cost if leader else 0.0, avoided=0.0 if leader else full_cost, saved_tokens=0 if leader else p + c,
@@ -423,12 +487,20 @@ class Gateway:
                                      headers={**hdr, "x-gateway-buffered-stream": "1", "cache-control": "no-cache"})
         return JSONResponse(data, headers=hdr)
 
-    async def _store_cache(self, ekey, sem_part, sem_text, sem_emb, data, p, c, cost, target) -> None:
+    async def _store_cache(self, rc, ekey, sem_part, sem_text, sem_emb, data, p, c, cost, target) -> None:
         entry = {"response": data, "usage": {"prompt_tokens": p, "completion_tokens": c}, "cost_usd": cost,
                  "provider": target.provider, "model": target.model, "created": time.time()}
         await self.exact.put(ekey, entry)
-        if self.sem is not None and sem_part and sem_emb is not None and sem_text:
+        use_sem = self.sem is not None and sem_part and sem_emb is not None and sem_text
+        if use_sem:
             await self.sem.add(sem_part, sem_emb, sem_text, entry)
+        if self.persist and len(self._persist_q) < 5000:
+            cc = self.cfg.cache
+            self._persist_q.append(dict(
+                ekey=ekey, tenant=rc.ctx.tenant, route=rc.route.name, partition=sem_part if use_sem else None,
+                prompt_text=sem_text if use_sem else None, embedder=self.sem.embedder.name if use_sem else None,
+                embedding=np.asarray(sem_emb, dtype=np.float32).tobytes() if use_sem else None, entry=entry,
+                created_ts=entry["created"], expires_ts=entry["created"] + max(cc.exact_ttl_s, cc.semantic_ttl_s)))
 
     async def _serve_cached(self, rc: RC, entry: dict, layer: str, sim: float | None, wants_usage: bool) -> Response:
         resp = copy.deepcopy(entry["response"])
@@ -516,7 +588,7 @@ class Gateway:
                     data = {"id": "chatcmpl-" + uuid.uuid4().hex[:24], "object": "chat.completion", "created": int(time.time()),
                             "model": res.target.model, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
                             "usage": {"prompt_tokens": p, "completion_tokens": c, "total_tokens": p + c}}
-                    await self._store_cache(ekey, sem_part, sem_text, sem_emb, data, p, c, cost, res.target)
+                    await self._store_cache(rc, ekey, sem_part, sem_text, sem_emb, data, p, c, cost, res.target)
                 except Exception as e:  # noqa: BLE001
                     log.warning("stream cache store failed: %s", e)
             status = 200 if ok else (499 if error == "client disconnected" else 502)
@@ -623,7 +695,7 @@ def create_app(settings: Settings | None = None, cfg: GatewayConfig | None = Non
         return {**gw.stats.snapshot(), "providers": gw.providers_view(), "routes": gw.routes_view(),
                 "config": {"semantic_threshold": cc.semantic_threshold, "embedder": cc.embedder, "semantic_guard": cc.semantic_guard,
                            "store": gw.store.kind, "semantic_entries": len(gw.sem) if gw.sem is not None else 0,
-                           "pii_mask": cfg.guardrails.pii_mask, "version": __version__,
+                           "pii_mask": cfg.guardrails.pii_mask, "version": __version__, "cache_persist": gw.persist,
                            "embedder_active": gw.sem.embedder.name if gw.sem is not None else None,
                            "peak_rss_mb": _peak_rss_mb()}}
 
@@ -685,6 +757,11 @@ def create_app(settings: Settings | None = None, cfg: GatewayConfig | None = Non
         if not ok:
             raise GatewayError(404, "Key not found.", code="key_not_found")
         return {"revoked": key_id}
+
+    @app.delete("/admin/cache")
+    async def purge_cache(request: Request):
+        _admin(request)
+        return await gw.purge_cache()
 
     @app.get("/admin/usage")
     async def usage(request: Request, hours: int = 24):
