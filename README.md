@@ -164,9 +164,10 @@ Gateway overhead (p95, requests with no failover, hedge or escalation) was singl
 - `stream: true` works on cascade and adaptive routes: the answer is validated internally and replayed as SSE (`x-gateway-buffered-stream: 1`). Trade-off: the client sees tokens only after the small model finishes. Complex adaptive prompts still stream live.
 - Tool-call responses and multimodal requests (text parts, `data:` image URIs) are cached exact-match only. Remote image URLs and streaming tool calls bypass the cache.
 - Prompts in non-Latin scripts skip the semantic layer (the embedder is English/Latin-script) and use the exact cache. The guard normalises Unicode digits and knows Spanish, French, German and Hinglish negation words.
+- Opt-in cache persistence (`CACHE_PERSIST=1`): new cache entries are written to Postgres in the background and reloaded at startup, so redeploys and restarts do not start cold. Verified live on Render + Neon: an answer was served as an exact hit right after a service restart, with no model call. Stored data is the PII-masked prompt plus the response, expiring with the cache TTL (1 hour by default); the masker only catches known patterns, so free-text personal details can remain, which is why it is off by default. `DELETE /admin/cache` (admin key) forgets everything in the database, the exact cache and the semantic index; verified live. Rows written by a different embedder are ignored for the semantic layer.
 
 **Remaining:**
-- The semantic index is in-process per instance and the cache is lost on restart. Next step: opt-in persistence to Postgres (stores prompt text, so it needs a retention decision). pgvector sharing only matters with more than one instance.
+- The semantic index is in-process per instance. pgvector sharing only matters with more than one instance (free Render runs one).
 - Rate-limit windows reset on restart unless `REDIS_URL` is set (budgets do not).
 - No Alembic migrations (`create_all` at startup).
 - The lexical guard is heuristic and its antonym list generalises weakly (see the held-out evaluation). Multilingual semantic matching needs a multilingual embedder, which is memory-heavy for a 512 MB instance.
