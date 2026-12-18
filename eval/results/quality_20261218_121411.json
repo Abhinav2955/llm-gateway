@@ -1,0 +1,674 @@
+[
+  {
+    "route": "fast",
+    "accuracy": 0.9412,
+    "n": 17,
+    "errors": 0,
+    "latency_p50_ms": 754,
+    "latency_p95_ms": 1746,
+    "cost_usd": 0.000252,
+    "models_used": [
+      "gemini-3.5-flash-lite",
+      "openai/gpt-oss-20b"
+    ],
+    "rows": [
+      {
+        "id": "pens",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 817,
+        "cost_usd": 1.004e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "24"
+      },
+      {
+        "id": "rcount",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 602,
+        "cost_usd": 1.444e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "3"
+      },
+      {
+        "id": "syllogism",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 783,
+        "cost_usd": 1.243e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Yes."
+      },
+      {
+        "id": "train",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 631,
+        "cost_usd": 9.2e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "150"
+      },
+      {
+        "id": "weekday",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 754,
+        "cost_usd": 1.232e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Monday"
+      },
+      {
+        "id": "reverse",
+        "status": 200,
+        "ok": false,
+        "latency_ms": 1746,
+        "cost_usd": 8.415e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": ""
+      },
+      {
+        "id": "sortwords",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 970,
+        "cost_usd": 9.79e-06,
+        "model": "openai/gpt-oss-20b",
+        "answer": "apple, banana, mango, pear"
+      },
+      {
+        "id": "bullets",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 706,
+        "cost_usd": 1.69e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "- Caching reduces latency by storing frequently accessed data in memory.  \n- Proper cache invalidation is critical to maintain data consistency.  \n- Cache hit r"
+      },
+      {
+        "id": "nestedjson",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 463,
+        "cost_usd": 1.362e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "{\"user\":{\"name\":\"Asha\",\"langs\":[\"en\",\"hi\"]}}"
+      },
+      {
+        "id": "fib",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 647,
+        "cost_usd": 1.558e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "21"
+      },
+      {
+        "id": "apples",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1725,
+        "cost_usd": 3.8e-06,
+        "model": "gemini-3.5-flash-lite",
+        "answer": "5"
+      },
+      {
+        "id": "decimal",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 550,
+        "cost_usd": 1.047e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "9.9"
+      },
+      {
+        "id": "sixwords",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1511,
+        "cost_usd": 4.5e-06,
+        "model": "gemini-3.5-flash-lite",
+        "answer": "Endless blue waves crash the shore."
+      },
+      {
+        "id": "binary",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 669,
+        "cost_usd": 1.06e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "11"
+      },
+      {
+        "id": "remainder",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1472,
+        "cost_usd": 2.2e-06,
+        "model": "gemini-3.5-flash-lite",
+        "answer": "5"
+      },
+      {
+        "id": "primes",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 694,
+        "cost_usd": 1.985e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "11, 13, 17, 19, 23, 29"
+      },
+      {
+        "id": "truefalse",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 3080,
+        "cost_usd": 2.5e-06,
+        "model": "gemini-3.5-flash-lite",
+        "answer": "True."
+      }
+    ]
+  },
+  {
+    "route": "smart",
+    "accuracy": 1.0,
+    "n": 17,
+    "errors": 0,
+    "latency_p50_ms": 830,
+    "latency_p95_ms": 1585,
+    "cost_usd": 0.001724,
+    "models_used": [
+      "gemini-3.5-flash-lite",
+      "openai/gpt-oss-120b"
+    ],
+    "rows": [
+      {
+        "id": "pens",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 842,
+        "cost_usd": 0.00014118,
+        "model": "openai/gpt-oss-120b",
+        "answer": "24"
+      },
+      {
+        "id": "rcount",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 806,
+        "cost_usd": 0.00016804,
+        "model": "openai/gpt-oss-120b",
+        "answer": "3"
+      },
+      {
+        "id": "syllogism",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 655,
+        "cost_usd": 9.79e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Yes."
+      },
+      {
+        "id": "train",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 709,
+        "cost_usd": 0.00011668,
+        "model": "openai/gpt-oss-120b",
+        "answer": "150"
+      },
+      {
+        "id": "weekday",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 874,
+        "cost_usd": 0.00012065,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Monday"
+      },
+      {
+        "id": "reverse",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 966,
+        "cost_usd": 0.00017537,
+        "model": "openai/gpt-oss-120b",
+        "answer": "yawetag"
+      },
+      {
+        "id": "sortwords",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 830,
+        "cost_usd": 8.214e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "apple, banana, mango, pear"
+      },
+      {
+        "id": "bullets",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1104,
+        "cost_usd": 0.00016923,
+        "model": "openai/gpt-oss-120b",
+        "answer": "- Caching stores frequently accessed data in fast storage to reduce latency and load on primary resources.  \n- Effective cache invalidation strategies (e.g., TT"
+      },
+      {
+        "id": "nestedjson",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 663,
+        "cost_usd": 0.00012574,
+        "model": "openai/gpt-oss-120b",
+        "answer": "{\n  \"user\": {\n    \"name\": \"Asha\",\n    \"langs\": [\"en\", \"hi\"]\n  }\n}"
+      },
+      {
+        "id": "fib",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 629,
+        "cost_usd": 0.0001534,
+        "model": "openai/gpt-oss-120b",
+        "answer": "21"
+      },
+      {
+        "id": "apples",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1104,
+        "cost_usd": 3.8e-06,
+        "model": "gemini-3.5-flash-lite",
+        "answer": "5"
+      },
+      {
+        "id": "decimal",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1422,
+        "cost_usd": 3.4e-06,
+        "model": "gemini-3.5-flash-lite",
+        "answer": "9.9"
+      },
+      {
+        "id": "sixwords",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 802,
+        "cost_usd": 0.00013587,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Waves whisper secrets to the shore."
+      },
+      {
+        "id": "binary",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1585,
+        "cost_usd": 2.4e-06,
+        "model": "gemini-3.5-flash-lite",
+        "answer": "11"
+      },
+      {
+        "id": "remainder",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 638,
+        "cost_usd": 0.0001011,
+        "model": "openai/gpt-oss-120b",
+        "answer": "5"
+      },
+      {
+        "id": "primes",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1607,
+        "cost_usd": 1.05e-05,
+        "model": "gemini-3.5-flash-lite",
+        "answer": "11, 13, 17, 19, 23, 29"
+      },
+      {
+        "id": "truefalse",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 812,
+        "cost_usd": 0.00011611,
+        "model": "openai/gpt-oss-120b",
+        "answer": "True."
+      }
+    ]
+  },
+  {
+    "route": "auto",
+    "accuracy": 0.7647,
+    "n": 17,
+    "errors": 4,
+    "latency_p50_ms": 697,
+    "latency_p95_ms": 1092,
+    "cost_usd": 0.000859,
+    "models_used": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b"
+    ],
+    "rows": [
+      {
+        "id": "pens",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 626,
+        "cost_usd": 2.384e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "24"
+      },
+      {
+        "id": "rcount",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 772,
+        "cost_usd": 3e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "3"
+      },
+      {
+        "id": "syllogism",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 676,
+        "cost_usd": 2.39e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Yes."
+      },
+      {
+        "id": "train",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 630,
+        "cost_usd": 1.808e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "150"
+      },
+      {
+        "id": "weekday",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 961,
+        "cost_usd": 2.296e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Monday"
+      },
+      {
+        "id": "reverse",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1251,
+        "cost_usd": 0.00017537,
+        "model": "openai/gpt-oss-120b",
+        "answer": "yawetag"
+      },
+      {
+        "id": "sortwords",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 633,
+        "cost_usd": 2.054e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "apple, banana, mango, pear"
+      },
+      {
+        "id": "bullets",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 1031,
+        "cost_usd": 0.00016844,
+        "model": "openai/gpt-oss-120b",
+        "answer": "- Caching stores frequently accessed data in fast storage to reduce latency and load on primary resources.  \n- Effective cache invalidation strategies, such as "
+      },
+      {
+        "id": "nestedjson",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 299,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "fib",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 730,
+        "cost_usd": 1.558e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "21"
+      },
+      {
+        "id": "apples",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 697,
+        "cost_usd": 9.928e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "5"
+      },
+      {
+        "id": "decimal",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 405,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "sixwords",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 1092,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "binary",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 766,
+        "cost_usd": 0.00012461,
+        "model": "openai/gpt-oss-120b",
+        "answer": "11"
+      },
+      {
+        "id": "remainder",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 270,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "primes",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 842,
+        "cost_usd": 1.985e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "11, 13, 17, 19, 23, 29"
+      },
+      {
+        "id": "truefalse",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 693,
+        "cost_usd": 0.00011611,
+        "model": "openai/gpt-oss-120b",
+        "answer": "True."
+      }
+    ]
+  },
+  {
+    "route": "adaptive",
+    "accuracy": 0.5882,
+    "n": 17,
+    "errors": 7,
+    "latency_p50_ms": 678,
+    "latency_p95_ms": 889,
+    "cost_usd": 0.000592,
+    "models_used": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b"
+    ],
+    "rows": [
+      {
+        "id": "pens",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 452,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "rcount",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 741,
+        "cost_usd": 4.38e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "3"
+      },
+      {
+        "id": "syllogism",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 793,
+        "cost_usd": 4.365e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "Yes."
+      },
+      {
+        "id": "train",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 360,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "weekday",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 727,
+        "cost_usd": 6.24e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "Monday"
+      },
+      {
+        "id": "reverse",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 971,
+        "cost_usd": 0.00010845,
+        "model": "openai/gpt-oss-120b",
+        "answer": "yawetag"
+      },
+      {
+        "id": "sortwords",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 269,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "bullets",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 645,
+        "cost_usd": 5.325e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "- Caching reduces latency by storing frequently accessed data in memory.  \n- Proper cache invalidation is critical to maintain data consistency.  \n- Cache hit r"
+      },
+      {
+        "id": "nestedjson",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 761,
+        "cost_usd": 6.39e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "{\n  \"user\": {\n    \"name\": \"Asha\",\n    \"langs\": [\"en\", \"hi\"]\n  }\n}"
+      },
+      {
+        "id": "fib",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 303,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "apples",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 889,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "decimal",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 807,
+        "cost_usd": 4.485e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "9.9"
+      },
+      {
+        "id": "sixwords",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 265,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "binary",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 678,
+        "cost_usd": 6.12e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "11"
+      },
+      {
+        "id": "remainder",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 794,
+        "cost_usd": 5.565e-05,
+        "model": "openai/gpt-oss-120b",
+        "answer": "5"
+      },
+      {
+        "id": "primes",
+        "status": 502,
+        "ok": false,
+        "latency_ms": 254,
+        "cost_usd": 0.0,
+        "model": null,
+        "answer": ""
+      },
+      {
+        "id": "truefalse",
+        "status": 200,
+        "ok": true,
+        "latency_ms": 671,
+        "cost_usd": 5.535e-05,
+        "model": "openai/gpt-oss-20b",
+        "answer": "True"
+      }
+    ]
+  }
+]
