@@ -243,7 +243,23 @@ class Router:
                         await self._cleanup(r)
 
     # ------------------------------------------------------------------ public API
+    def _fallback_targets(self, route: RouteCfg) -> list[TargetCfg]:
+        return [t for t in route.fallback if t.provider in self.providers and self.providers[t.provider].configured]
+
     async def complete(self, route: RouteCfg, req: dict) -> CallResult:
+        try:
+            return await self._complete_primary(route, req)
+        except AllUpstreamsFailed as e:
+            fb = self._fallback_targets(route)
+            if not fb:
+                raise
+            self.metrics.escalations.labels(route.name, "fallback_pool").inc()
+            res = await self._race("chat", fb, req, None, AttemptState())
+            res.fallbacks += max(1, len(e.errors))
+            self._observe(route, res)
+            return res
+
+    async def _complete_primary(self, route: RouteCfg, req: dict) -> CallResult:
         targets = self.targets_for(route)
         if not targets:
             raise AllUpstreamsFailed([UpstreamError("no configured providers for route", kind="circuit")])
@@ -264,6 +280,20 @@ class Router:
         return res
 
     async def open_stream(self, route: RouteCfg, req: dict) -> CallResult:
+        try:
+            return await self._open_stream_primary(route, req)
+        except AllUpstreamsFailed as e:
+            fb = self._fallback_targets(route)
+            if not fb:
+                raise
+            self.metrics.escalations.labels(route.name, "fallback_pool").inc()
+            res = await self._race("stream", fb, req, None, AttemptState())
+            res.fallbacks += max(1, len(e.errors))
+            self.metrics.ttft.labels(route.name, res.target.provider).observe(res.upstream_ms / 1000)
+            self._observe(route, res)
+            return res
+
+    async def _open_stream_primary(self, route: RouteCfg, req: dict) -> CallResult:
         """Streaming: fallback/hedge happen only until the first chunk; cascade degrades to plain fallback."""
         targets = self.targets_for(route)
         if not targets:
