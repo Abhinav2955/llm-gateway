@@ -9,13 +9,14 @@ import asyncio
 import json
 import random
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .breaker import CircuitBreaker, LatencyStats, RetryBudget
 from .complexity import classify
 from .config import GatewayConfig, RouteCfg, TargetCfg
 from .metrics import Metrics
 from .providers import ProviderClient, StreamHandle, UpstreamError
+from .verify import answers_agree
 
 
 class AllUpstreamsFailed(Exception):
@@ -50,8 +51,24 @@ class CallResult:
     hedged: bool = False
     escalations: int = 0
     complexity: str | None = None
+    wasted: list = field(default_factory=list)  # (target, prompt_tokens, completion_tokens) of calls whose answer was not used but must be billed
     data: dict | None = None
     handle: StreamHandle | None = None
+
+
+def _content(data: dict | None) -> str:
+    try:
+        return (data["choices"][0].get("message") or {}).get("content") or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _usage(data: dict | None) -> tuple[int, int]:
+    u = (data or {}).get("usage") or {}
+    p, c = int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
+    if not (p or c):
+        c = max(1, len(_content(data)) // 4)
+    return p, c
 
 
 _UNSURE = re.compile(r"\b(i (?:don't|do not) know|i'?m not sure|i cannot (?:help|answer)|as an ai (?:language )?model)\b", re.I)
@@ -92,6 +109,7 @@ class Router:
         self.lat_ttft = {n: LatencyStats() for n in providers}
         self.budget = RetryBudget(r.retry_budget_ratio)
         self.routes = {rt.name: rt for rt in cfg.routes}
+        self.embedder = None  # set by the app: used to compare verification samples
 
     # ------------------------------------------------------------------ helpers
     def targets_for(self, route: RouteCfg) -> list[TargetCfg]:
@@ -266,13 +284,29 @@ class Router:
         if route.strategy == "hedge" and len(route.targets) > 1:
             self.metrics.hedge_wins.labels(route.name, "hedge" if res.hedged else "primary").inc()
 
+    async def _attempt_with_sample(self, route: RouteCfg, t: TargetCfg, req: dict, state: AttemptState):
+        """Call target t and, in parallel, draw one extra sample at a higher temperature (no added latency)."""
+        t1 = asyncio.create_task(self._attempt_retry("chat", t, req, state, allow_retry=False))
+        t2 = asyncio.create_task(self._attempt("chat", t, {**req, "temperature": route.verify_temperature}, AttemptState()))
+        r1, r2 = await asyncio.gather(t1, t2, return_exceptions=True)
+        if isinstance(r1, BaseException):
+            raise r1
+        return r1, (r2 if isinstance(r2, CallResult) else None)  # a failed sample is inconclusive, not a failure
+
     async def _cascade(self, route: RouteCfg, targets: list[TargetCfg], req: dict, state: AttemptState) -> CallResult:
         errors: list[UpstreamError] = []
         last: CallResult | None = None
+        last_entry: tuple | None = None
+        wasted: list[tuple[TargetCfg, int, int]] = []  # billed but unused: rejected answers and verification samples
         esc = 0
         for i, t in enumerate(targets):
+            is_last = i == len(targets) - 1
+            sample: CallResult | None = None
             try:
-                res = await self._attempt_retry("chat", t, req, state, allow_retry=False)
+                if route.verify == "agree" and not is_last:
+                    res, sample = await self._attempt_with_sample(route, t, req, state)
+                else:
+                    res = await self._attempt_retry("chat", t, req, state, allow_retry=False)
             except UpstreamError as e:
                 if e.kind == "client":
                     raise ClientRequestError(e.status or 400, str(e), e.body) from e
@@ -280,13 +314,23 @@ class Router:
                 esc += 1
                 self.metrics.escalations.labels(route.name, "error").inc()
                 continue
+            if sample is not None:
+                wasted.append((t, *_usage(sample.data)))  # the extra sample costs money whatever the outcome
             ok, reason = validate_response(res.data or {}, req)
+            if ok and sample is not None and validate_response(sample.data or {}, req)[0]:
+                if not await answers_agree(_content(res.data), _content(sample.data), self.embedder, route.verify_similarity):
+                    ok, reason = False, "disagree"
             res.escalations, res.fallbacks, res.attempts = esc, len(errors), state.used
-            if ok or i == len(targets) - 1:
+            if ok or is_last:
+                res.wasted = wasted
                 return res
+            last_entry = (t, *_usage(res.data))
+            wasted.append(last_entry)
             last = res
             esc += 1
             self.metrics.escalations.labels(route.name, reason).inc()
         if last is not None:
+            wasted.remove(last_entry)  # this answer is the one we return, so it is not "wasted"
+            last.wasted = wasted
             return last
         raise AllUpstreamsFailed(errors)

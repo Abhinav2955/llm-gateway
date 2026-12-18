@@ -29,6 +29,7 @@ routes:
 
   - name: auto            # cost-first cascade: cheap model, escalate if the answer fails validation
     strategy: cascade
+    verify: agree           # sample the small model twice; escalate if the answers disagree (doubles small-model cost)
     description: "Cheap model first; escalates to the large model on empty/truncated/unsure answers"
     targets:
       - {provider: groq, model: openai/gpt-oss-20b,    price_in: 0.05, price_out: 0.08}
@@ -43,6 +44,7 @@ routes:
 
   - name: adaptive        # task-aware routing: simple prompts -> small model, complex prompts -> large model directly
     strategy: adaptive
+    verify: agree           # sample the small model twice; escalate if the answers disagree (doubles small-model cost)
     description: "Classifies the prompt up front: simple -> small model (escalates if the answer is weak); complex -> large model"
     targets:
       - {provider: groq, model: openai/gpt-oss-20b,  price_in: 0.075, price_out: 0.30}

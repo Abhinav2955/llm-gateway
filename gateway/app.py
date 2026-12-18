@@ -111,6 +111,7 @@ class Gateway:
             self.sem = SemanticCache(make_embedder(cc.embedder, cc.embedder_model), cc.semantic_threshold,
                                      cc.semantic_ttl_s, cc.semantic_max_entries, cc.semantic_guard)
         self.recorder = UsageRecorder(self.db, self.stats, settings.usage_flush_interval_s)
+        self.router.embedder = self.sem.embedder if self.sem is not None else None
         self.inflight: dict[str, asyncio.Future] = {}
         self._auth_cache: dict[str, tuple[KeyCtx, float]] = {}
         self._db_task: asyncio.Task | None = None
@@ -354,7 +355,7 @@ class Gateway:
         if latency is not None:
             h["x-gateway-latency-ms"] = f"{latency:.1f}"
         if cost is not None:
-            h["x-gateway-cost-usd"] = f"{cost:.6f}"
+            h["x-gateway-cost-usd"] = f"{cost:.8f}"
         if fallbacks:
             h["x-gateway-fallbacks"] = str(fallbacks)
         if hedged:
@@ -467,15 +468,16 @@ class Gateway:
         content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
         p = int(u.get("prompt_tokens") or _est_tokens(_messages_text(req["messages"])))
         c = int(u.get("completion_tokens") or _est_tokens(content))
-        full_cost = _target_cost(res.target, p, c)
+        wp, wc = sum(w[1] for w in res.wasted), sum(w[2] for w in res.wasted)  # rejected cascade answers + verification samples
+        full_cost = _target_cost(res.target, p, c) + sum(_target_cost(w[0], w[1], w[2]) for w in res.wasted)
         msg = data["choices"][0].get("message") or {}
         finish = data["choices"][0].get("finish_reason")
         storable = (finish == "stop" and content.strip()) or (finish == "tool_calls" and msg.get("tool_calls"))
         if leader and cacheable and storable:
             await self._store_cache(rc, ekey, sem_part, sem_text, sem_emb, data, p, c, full_cost, res.target)
         latency = await self._account(
-            rc, status=200, layer=layer, provider=res.target.provider, model=res.target.model, usage=(p, c) if leader else (0, 0),
-            cost=full_cost if leader else 0.0, avoided=0.0 if leader else full_cost, saved_tokens=0 if leader else p + c,
+            rc, status=200, layer=layer, provider=res.target.provider, model=res.target.model, usage=(p + wp, c + wc) if leader else (0, 0),
+            cost=full_cost if leader else 0.0, avoided=0.0 if leader else full_cost, saved_tokens=0 if leader else p + c + wp + wc,
             upstream_ms=res.upstream_ms if leader else 0.0, fallbacks=res.fallbacks, hedged=res.hedged,
             clean=not (res.fallbacks or res.hedged or res.escalations))
         hdr = self._headers(rc, layer, provider=res.target.provider, model=res.target.model, sim=sim, latency=latency,

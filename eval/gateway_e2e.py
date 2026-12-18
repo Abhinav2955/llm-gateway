@@ -35,6 +35,15 @@ def cfg(ttft_slow: int = 1500) -> GatewayConfig:
             {"name": "adaptive", "strategy": "adaptive",
              "targets": [{"provider": "mock", "model": "mock-small", "price_in": 0.05, "price_out": 0.08},
                          {"provider": "mock2", "model": "mock-large", "price_in": 0.59, "price_out": 0.79}]},
+            {"name": "verified_bad", "strategy": "cascade", "verify": "agree",
+             "targets": [{"provider": "mock", "model": "mock-variable", "price_in": 0.05, "price_out": 0.08},
+                         {"provider": "mock2", "model": "mock-large", "price_in": 0.59, "price_out": 0.79}]},
+            {"name": "verified_good", "strategy": "cascade", "verify": "agree",
+             "targets": [{"provider": "mock", "model": "mock-small", "price_in": 0.05, "price_out": 0.08},
+                         {"provider": "mock2", "model": "mock-large", "price_in": 0.59, "price_out": 0.79}]},
+            {"name": "plain_good", "strategy": "cascade",
+             "targets": [{"provider": "mock", "model": "mock-small", "price_in": 0.05, "price_out": 0.08},
+                         {"provider": "mock2", "model": "mock-large", "price_in": 0.59, "price_out": 0.79}]},
             {"name": "large_only", "targets": [{"provider": "mock2", "model": "mock-large", "price_in": 0.59, "price_out": 0.79}]},
             {"name": "slow", "targets": [{"provider": "mock", "model": "mock-slow-300"}]},
         ],
@@ -138,8 +147,9 @@ async def run(n_overhead: int = 300) -> dict:
             bypass = {**H, "x-gateway-cache": "bypass"}
 
             async def run_route(route, prompts):
+                c0 = app.state.gw.stats.cost  # exact accounted cost (response headers are rounded)
                 rs = [await c.post("/v1/chat/completions", headers=bypass, json={"model": route, "messages": [{"role": "user", "content": q}]}) for q in prompts]
-                return rs, sum(float(r.headers["x-gateway-cost-usd"]) for r in rs)
+                return rs, app.state.gw.stats.cost - c0
 
             rs_s, cost_s = await run_route("adaptive", simple)
             rs_h, cost_h = await run_route("adaptive", hard)
@@ -148,6 +158,15 @@ async def run(n_overhead: int = 300) -> dict:
                 "simple_to_small_rate": round(sum(r.headers["x-gateway-model"] == "mock-small" for r in rs_s) / len(rs_s), 4),
                 "complex_to_large_rate": round(sum(r.headers["x-gateway-model"] == "mock-large" for r in rs_h) / len(rs_h), 4),
                 "cost_vs_always_large": round((cost_s + cost_h) / cost_large, 4)}
+            # ---- 8. verifier: inconsistent small model must be escalated, consistent one kept; verification is billed
+            qs = [f"verification question {i}" for i in range(30)]
+            rs_bad, _ = await run_route("verified_bad", qs)
+            rs_good, cost_good = await run_route("verified_good", qs)
+            _, cost_plain = await run_route("plain_good", qs)
+            out["verifier"] = {
+                "inconsistent_model_escalated_rate": round(sum(r.headers["x-gateway-model"] == "mock-large" for r in rs_bad) / len(qs), 4),
+                "consistent_model_escalated_rate": round(sum(r.headers["x-gateway-model"] == "mock-large" for r in rs_good) / len(qs), 4),
+                "verification_cost_multiplier": round(cost_good / cost_plain, 3)}
             await direct.aclose()
     return out
 

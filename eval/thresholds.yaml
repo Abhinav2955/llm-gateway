@@ -13,5 +13,8 @@ e2e:
   adaptive_simple_to_small_rate_min: 0.95
   adaptive_complex_to_large_rate_min: 0.95
   adaptive_cost_vs_always_large_max: 0.75
+  verifier_inconsistent_escalated_rate_min: 0.95
+  verifier_consistent_escalated_rate_max: 0.05
+  verifier_cost_multiplier_max: 2.2
 regression:                                        # relative to eval/baseline.json (if present)
   overhead_p95_ms_rel_max: 0.60

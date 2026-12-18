@@ -65,6 +65,9 @@ def create_mock_app(ttft_ms: float | None = None, token_ms: float | None = None,
         if not isinstance(last_user, str):
             last_user = str(last_user)
         words = f"Mock answer from {model} to: {last_user[:60]}".split()
+        if "variable" in d:  # a "confidently wrong" model: gives a different answer on every call
+            app.state.counter = getattr(app.state, "counter", 0) + 1
+            words = (f"The answer is {app.state.counter}".split() + ["lorem"] * n_tokens)[:n_tokens]
         if "unsure" in d:
             words = "I'm not sure about that, sorry.".split()
         words = (words + ["lorem"] * n_tokens)[:n_tokens] if "unsure" not in d else words

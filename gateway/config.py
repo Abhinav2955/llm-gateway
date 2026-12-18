@@ -40,6 +40,9 @@ class RouteCfg(BaseModel):
     adaptive_keywords: list[str] | None = None  # adaptive: extra/override regex fragments that mark a prompt complex
     adaptive_hedge: bool = True  # hedge delay = observed p95 of primary once enough samples exist
     cache: bool = True
+    verify: Literal["none", "agree"] = "none"  # cascade/adaptive: sample the small model twice, escalate if answers disagree
+    verify_temperature: float = 0.7
+    verify_similarity: float = 0.85
     description: str = ""
 
 

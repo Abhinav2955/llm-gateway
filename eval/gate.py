@@ -43,6 +43,9 @@ def main() -> int:
         ("adaptive: simple prompts -> small model", e2e["adaptive"]["simple_to_small_rate"], ">=", th["e2e"]["adaptive_simple_to_small_rate_min"]),
         ("adaptive: complex prompts -> large model", e2e["adaptive"]["complex_to_large_rate"], ">=", th["e2e"]["adaptive_complex_to_large_rate_min"]),
         ("adaptive: cost vs always-large", e2e["adaptive"]["cost_vs_always_large"], "<=", th["e2e"]["adaptive_cost_vs_always_large_max"]),
+        ("verifier: inconsistent small model escalated", e2e["verifier"]["inconsistent_model_escalated_rate"], ">=", th["e2e"]["verifier_inconsistent_escalated_rate_min"]),
+        ("verifier: consistent small model kept", e2e["verifier"]["consistent_model_escalated_rate"], "<=", th["e2e"]["verifier_consistent_escalated_rate_max"]),
+        ("verifier: cost multiplier (billed samples)", e2e["verifier"]["verification_cost_multiplier"], "<=", th["e2e"]["verifier_cost_multiplier_max"]),
     ]
     base_path = HERE / "baseline.json"
     if base_path.exists() and not a.update_baseline:
