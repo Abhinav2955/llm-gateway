@@ -611,7 +611,8 @@ class Gateway:
 
     def routes_view(self) -> list[dict]:
         return [{"name": r.name, "strategy": r.strategy, "description": r.description,
-                 "targets": [f"{t.provider}/{t.model}" for t in self.router.targets_for(r)]} for r in self.cfg.routes]
+                 "targets": [f"{t.provider}/{t.model}" for t in self.router.targets_for(r)],
+                 "fallback": [f"{t.provider}/{t.model}" for t in self.router._fallback_targets(r)]} for r in self.cfg.routes]
 
 
 async def _read_json(request: Request, max_bytes: int) -> dict:
