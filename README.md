@@ -29,7 +29,7 @@ flowchart LR
 | Reliability | Provider fallback chains, circuit breakers (half-open probe), retry budget (no retry storms), per-attempt cap, fail-open Redis, DB-down tolerant auth (bootstrap key) |
 | Safety | PII/secret masking before anything leaves the gateway or enters a cache (email, India phone/Aadhaar/PAN, Luhn-valid cards, API keys) |
 | Ops | Prometheus metrics + Grafana dashboard, OTel traces (`gen_ai.*`), `/public/stats`, per-request `x-gateway-*` headers, usage log in Postgres |
-| Quality | Unit/integration tests (38), **eval gate** (cache safety, overhead, failover, hedge, cascade, singleflight), live answer-quality runner |
+| Quality | Unit/integration tests (115), **eval gate** (cache safety, overhead, failover, hedge, cascade, singleflight), live answer-quality runner |
 
 ## Quickstart (local, no API keys — uses a mock upstream)
 ```powershell
@@ -105,7 +105,7 @@ Measured against the deployed service with `python -m eval.quality.run_quality` 
 The cheap route matched the large model's accuracy at ~9% of the accounted cost. The cascade never needed to escalate on this easy set, so this shows the small model is sufficient here, not that the cascade rescued hard questions. Semantic cache with the real embedding model (`all-MiniLM-L6-v2`, ONNX): a paraphrase of a cached question matched at similarity 0.98 (threshold 0.90). Peak memory 275 MB on the 512 MB free instance.
 
 ## Verification
-Verified: 38 tests, eval gate, real-process streaming, two instances sharing real Redis + Postgres, LiteLLM benchmark, and the live deployment above (real Groq calls, fastembed, Render, Neon). Not verified: Cerebras/Gemini/OpenRouter providers, the Grafana dashboard rendering, and the optional promptfoo config.
+Verified: 115 tests, eval gate, real-process streaming, two instances sharing real Redis + Postgres, LiteLLM benchmark, and the live deployment above (real Groq calls, fastembed, Render, Neon). Not verified: Cerebras/Gemini/OpenRouter providers, the Grafana dashboard rendering, and the optional promptfoo config.
 
 ## Routing evaluation (live)
 A 17-question "hard" set (letter counting, multi-step arithmetic, strict formatting, nested JSON) run against the deployed service with the cache bypassed:
@@ -165,6 +165,7 @@ Gateway overhead (p95, requests with no failover, hedge or escalation) was singl
 
 ## Limits / next steps
 **Resolved:**
+- Per-model rate-limit breakers: a 429 opens a breaker for that one model only (Groq limits are per model), honouring `Retry-After` (capped at 15 min), so a throttled `gpt-oss-20b` no longer blocks `gpt-oss-120b`; server errors, timeouts and network failures still use the provider-level breaker. Upstream failures are labelled by reason (`rate_limited`, `server_error`, `timeout`, `network`, `auth`) in `gateway_upstream_errors_total`, and the stats page lists rate-limited models with a countdown. Tested against the mock provider (header handling, per-model isolation, recovery after the window, streaming); not yet observed against a real Groq 429. Found while testing: a late success arriving while a breaker is open used to shorten the block, now ignored.
 - Daily token/cost budgets are rebuilt from the usage log after a restart. Verified live: a key that exhausted its budget stayed blocked after the service restarted. A hard crash can lose at most one usage-flush interval (20 s) of accounting.
 - `stream: true` works on cascade and adaptive routes: the answer is validated internally and replayed as SSE (`x-gateway-buffered-stream: 1`). Trade-off: the client sees tokens only after the small model finishes. Complex adaptive prompts still stream live.
 - Tool-call responses and multimodal requests (text parts, `data:` image URIs) are cached exact-match only. Remote image URLs and streaming tool calls bypass the cache.
