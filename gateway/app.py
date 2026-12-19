@@ -606,7 +606,9 @@ class Gateway:
             tot, tt = self.router.lat_total[n], self.router.lat_ttft[n]
             out[n] = {"configured": p.configured, "breaker": self.router.breakers[n].state,
                       "p50_ms": tot.pct(0.5) and round(tot.pct(0.5), 1), "p95_ms": tot.pct(0.95) and round(tot.pct(0.95), 1),
-                      "ttft_p50_ms": tt.pct(0.5) and round(tt.pct(0.5), 1), "samples": len(tot) + len(tt)}
+                      "ttft_p50_ms": tt.pct(0.5) and round(tt.pct(0.5), 1), "samples": len(tot) + len(tt),
+                      "rate_limited": [{"model": m, "retry_in_s": int(b.retry_in())} for (pn, m), b in self.router.model_breakers.items()
+                                       if pn == n and b.state == "open"]}
         return out
 
     def routes_view(self) -> list[dict]:

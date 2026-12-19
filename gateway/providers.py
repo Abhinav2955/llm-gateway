@@ -15,10 +15,23 @@ class UpstreamError(Exception):
     """kind: transient (retry/fallback) | auth (provider misconfigured -> fallback) | client (bad request, do not retry)
     | circuit (breaker open) | budget (attempt budget exhausted)."""
 
-    def __init__(self, message: str, *, status: int | None = None, kind: str = "transient",
-                 body: dict | None = None, provider: str | None = None):
+    def __init__(self, message: str, *, status: int | None = None, kind: str = "transient", body: dict | None = None,
+                 provider: str | None = None, retry_after: float | None = None, reason: str | None = None):
         super().__init__(message)
-        self.status, self.kind, self.body, self.provider = status, kind, body, provider
+        self.status, self.kind, self.body, self.provider, self.retry_after = status, kind, body, provider, retry_after
+        if reason is None:  # coarse label for metrics: why did the upstream call fail?
+            reason = ("rate_limited" if status == 429 else "server_error" if status and status >= 500 else
+                      kind if kind in ("auth", "client", "circuit", "budget") else "other")
+        self.reason = reason
+
+
+def parse_retry_after(value: str | None) -> float | None:
+    """Seconds from a Retry-After header (HTTP-date form is ignored). Capped by the breaker, not here."""
+    try:
+        v = float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+    return v if v is not None and v > 0 else None
 
 
 def classify_status(status: int) -> str:
@@ -39,12 +52,14 @@ def _parse_body(raw: bytes) -> dict | None:
         return None
 
 
-def _raise_for_status(status: int, raw: bytes, provider: str) -> None:
+def _raise_for_status(status: int, raw: bytes, provider: str, headers=None) -> None:
     if status < 400:
         return
     body = _parse_body(raw)
     msg = ((body or {}).get("error") or {}).get("message") if body else None
-    raise UpstreamError(msg or f"upstream HTTP {status}", status=status, kind=classify_status(status), body=body, provider=provider)
+    ra = parse_retry_after(headers.get("retry-after")) if headers is not None else None
+    raise UpstreamError(msg or f"upstream HTTP {status}", status=status, kind=classify_status(status), body=body,
+                        provider=provider, retry_after=ra)
 
 
 class StreamHandle:
@@ -97,10 +112,10 @@ class ProviderClient:
         try:
             r = await self.client.post("chat/completions", json=self._payload(target, req, False))
         except httpx.TimeoutException as e:
-            raise UpstreamError(f"timeout: {type(e).__name__}", provider=self.cfg.name) from e
+            raise UpstreamError(f"timeout: {type(e).__name__}", provider=self.cfg.name, reason="timeout") from e
         except httpx.TransportError as e:
-            raise UpstreamError(f"transport error: {type(e).__name__}", provider=self.cfg.name) from e
-        _raise_for_status(r.status_code, r.content, self.cfg.name)
+            raise UpstreamError(f"transport error: {type(e).__name__}", provider=self.cfg.name, reason="network") from e
+        _raise_for_status(r.status_code, r.content, self.cfg.name, r.headers)
         data = _parse_body(r.content)
         if not data or "choices" not in data:
             raise UpstreamError("malformed upstream response", status=r.status_code, provider=self.cfg.name)
@@ -112,13 +127,13 @@ class ProviderClient:
             r = self.client.build_request("POST", "chat/completions", json=self._payload(target, req, True))
             resp = await self.client.send(r, stream=True)
         except httpx.TimeoutException as e:
-            raise UpstreamError(f"timeout: {type(e).__name__}", provider=self.cfg.name) from e
+            raise UpstreamError(f"timeout: {type(e).__name__}", provider=self.cfg.name, reason="timeout") from e
         except httpx.TransportError as e:
-            raise UpstreamError(f"transport error: {type(e).__name__}", provider=self.cfg.name) from e
+            raise UpstreamError(f"transport error: {type(e).__name__}", provider=self.cfg.name, reason="network") from e
         if resp.status_code >= 400:
             raw = await resp.aread()
             await resp.aclose()
-            _raise_for_status(resp.status_code, raw, self.cfg.name)
+            _raise_for_status(resp.status_code, raw, self.cfg.name, resp.headers)
         lines = resp.aiter_lines()
         try:
             async for line in lines:

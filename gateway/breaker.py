@@ -14,12 +14,21 @@ class CircuitBreaker:
         self._fails: deque[float] = deque()
         self._opened_at = 0.0
         self._probe = False
+        self._cooldown_override: float | None = None
+
+    @property
+    def _cooldown(self) -> float:
+        return self._cooldown_override or self.cooldown
+
+    def retry_in(self) -> float:
+        """Seconds until an open breaker will let a probe through (0 if not open)."""
+        return max(0.0, self._cooldown - (self.clock() - self._opened_at)) if self.state == OPEN else 0.0
 
     def allow(self) -> bool:
         if self.state == CLOSED:
             return True
         if self.state == OPEN:
-            if self.clock() - self._opened_at >= self.cooldown:
+            if self.clock() - self._opened_at >= self._cooldown:
                 self.state, self._probe = HALF_OPEN, True
                 return True
             return False
@@ -29,14 +38,21 @@ class CircuitBreaker:
         return True
 
     def success(self) -> None:
+        if self.state == OPEN:  # late result from a call that started before the breaker opened: must not shorten the block
+            return
         if self.state == HALF_OPEN:
             self.state = CLOSED
         self._probe = False
+        self._cooldown_override = None
         self._fails.clear()
 
-    def failure(self) -> None:
+    def failure(self, retry_after: float | None = None) -> None:
+        """retry_after (seconds, e.g. from a 429's Retry-After) opens the breaker immediately for that long (capped at 15 min)."""
         now = self.clock()
         self._probe = False
+        if retry_after:
+            self.state, self._opened_at, self._cooldown_override = OPEN, now, min(max(retry_after, 1.0), 900.0)
+            return
         if self.state == HALF_OPEN:
             self.state, self._opened_at = OPEN, now
             return

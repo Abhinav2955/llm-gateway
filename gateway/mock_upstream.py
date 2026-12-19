@@ -23,7 +23,7 @@ def _directives(model: str) -> dict:
     parts, d, i = model.split("-"), {}, 1
     while i < len(parts):
         p = parts[i]
-        if p in ("fail", "slow", "flaky", "ttft") and i + 1 < len(parts):
+        if p in ("fail", "slow", "flaky", "ttft", "ra") and i + 1 < len(parts):
             d[p] = parts[i + 1]
             i += 2
         else:
@@ -56,7 +56,8 @@ def create_mock_app(ttft_ms: float | None = None, token_ms: float | None = None,
 
         if "fail" in d:
             status = int(d["fail"])
-            return JSONResponse({"error": {"message": f"injected failure {status}", "type": "mock"}}, status_code=status)
+            return JSONResponse({"error": {"message": f"injected failure {status}", "type": "mock"}}, status_code=status,
+                                headers={"retry-after": str(d["ra"])} if "ra" in d else None)
         if "flaky" in d and rng.random() * 100 < float(d["flaky"]):
             return JSONResponse({"error": {"message": "injected flaky 500", "type": "mock"}}, status_code=500)
 

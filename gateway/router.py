@@ -105,6 +105,7 @@ class Router:
         self.cfg, self.providers, self.metrics, self.sleep = cfg, providers, metrics, sleep
         r = cfg.resilience
         self.breakers = {n: CircuitBreaker(r.breaker_failures, r.breaker_window_s, r.breaker_cooldown_s) for n in providers}
+        self.model_breakers: dict[tuple[str, str], CircuitBreaker] = {}  # per (provider, model): rate limits are per-model quotas
         self.lat_total = {n: LatencyStats() for n in providers}
         self.lat_ttft = {n: LatencyStats() for n in providers}
         self.budget = RetryBudget(r.retry_budget_ratio)
@@ -117,6 +118,16 @@ class Router:
 
     def _sync_gauge(self, provider: str) -> None:
         self.metrics.breaker.labels(provider).set(self.breakers[provider].gauge)
+
+    def _model_breaker(self, target: TargetCfg) -> CircuitBreaker:
+        key = (target.provider, target.model)
+        if key not in self.model_breakers:
+            r = self.cfg.resilience
+            self.model_breakers[key] = CircuitBreaker(r.breaker_failures, r.breaker_window_s, r.breaker_cooldown_s)
+        return self.model_breakers[key]
+
+    def _sync_model_gauge(self, target: TargetCfg) -> None:
+        self.metrics.breaker.labels(f"{target.provider}/{target.model}").set(self._model_breaker(target).gauge)
 
     def _hedge_delay(self, route: RouteCfg, targets: list[TargetCfg], mode: str) -> float | None:
         if route.strategy != "hedge" or len(targets) < 2:
@@ -139,7 +150,12 @@ class Router:
         prov, br = self.providers[target.provider], self.breakers[target.provider]
         if state.used >= self.cfg.resilience.max_attempts:
             raise UpstreamError("attempt budget exhausted", kind="budget", provider=target.provider)
+        mbr = self._model_breaker(target)
+        if not mbr.allow():
+            self._sync_model_gauge(target)
+            raise UpstreamError("model rate-limited (circuit open)", kind="circuit", provider=target.provider)
         if not br.allow():
+            mbr.release()
             self._sync_gauge(target.provider)
             raise UpstreamError("circuit open", kind="circuit", provider=target.provider)
         state.used += 1
@@ -152,14 +168,26 @@ class Router:
                 data = None
         except asyncio.CancelledError:
             br.release()
+            mbr.release()
             raise
         except UpstreamError as e:
-            self.metrics.upstream_errors.labels(target.provider, e.kind).inc()
-            br.release() if e.kind == "client" else br.failure()
+            self.metrics.upstream_errors.labels(target.provider, e.kind, e.reason).inc()
+            if e.kind == "client":
+                br.release()
+                mbr.release()
+            elif e.status == 429:  # a rate limit is about this model's quota, not the provider's health
+                br.release()
+                mbr.failure(e.retry_after)
+            else:
+                mbr.release()
+                br.failure()
             self._sync_gauge(target.provider)
+            self._sync_model_gauge(target)
             raise
         br.success()
+        mbr.success()
         self._sync_gauge(target.provider)
+        self._sync_model_gauge(target)
         (self.lat_total if mode == "chat" else self.lat_ttft)[target.provider].add(ms)
         self.metrics.upstream.labels(target.provider, target.model).observe(ms / 1000)
         return CallResult(target=target, upstream_ms=ms, data=data, handle=handle)

@@ -453,8 +453,8 @@
    },
    "targets": [
     {
-     "expr": "sum by(provider,kind)(rate(gateway_upstream_errors_total[$__rate_interval]))",
-     "legendFormat": "err {{provider}} {{kind}}",
+     "expr": "sum by(provider,reason)(rate(gateway_upstream_errors_total[$__rate_interval]))",
+     "legendFormat": "err {{provider}} {{reason}}",
      "refId": "A"
     },
     {

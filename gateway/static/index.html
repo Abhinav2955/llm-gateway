@@ -63,7 +63,7 @@ async function stats(){try{const s=await (await fetch('/public/stats')).json();
   ['Resilience',`${s.fallback_served} failovers`,`${s.hedge_wins} hedge wins`]
  ].map(c=>`<div class="card"><div class="lbl">${c[0]}</div><div class="big">${c[1]}</div><div class="lbl">${c[2]}</div></div>`).join('');
  $('#prov').innerHTML='<tr><th>name</th><th>breaker</th><th>p50</th><th>p95</th></tr>'+Object.entries(s.providers).map(([n,p])=>
-  `<tr><td>${n}${p.configured?'':' <span class="lbl">(no key)</span>'}</td><td>${dot(p.breaker)}${p.breaker}</td><td>${fmt(p.p50_ms)}</td><td>${fmt(p.p95_ms)}</td></tr>`).join('');
+  `<tr><td>${n}${p.configured?'':' <span class="lbl">(no key)</span>'}${(p.rate_limited||[]).map(x=>'<br><span class="lbl">rate-limited: '+x.model+' ('+x.retry_in_s+'s)</span>').join('')}</td><td>${dot(p.breaker)}${p.breaker}</td><td>${fmt(p.p50_ms)}</td><td>${fmt(p.p95_ms)}</td></tr>`).join('');
  $('#routes').innerHTML='<tr><th>route</th><th>strategy</th><th>targets</th></tr>'+s.routes.map(r=>`<tr><td><b>${r.name}</b></td><td>${r.strategy}</td><td class="lbl">${r.targets.join('<br>')||'—'}${(r.fallback||[]).length?'<br><i>backup: '+r.fallback.join(', ')+'</i>':''}</td></tr>`).join('');
 }catch(e){}}
 $('#go').onclick=async()=>{const b=$('#go');b.disabled=true;$('#busy').textContent='thinking…';const t0=performance.now();
