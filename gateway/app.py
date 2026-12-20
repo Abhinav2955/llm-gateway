@@ -603,6 +603,8 @@ class Gateway:
     def providers_view(self) -> dict:
         out = {}
         for n, p in self.providers.items():
+            if p.cfg.hidden:
+                continue
             tot, tt = self.router.lat_total[n], self.router.lat_ttft[n]
             out[n] = {"configured": p.configured, "breaker": self.router.breakers[n].state,
                       "p50_ms": tot.pct(0.5) and round(tot.pct(0.5), 1), "p95_ms": tot.pct(0.95) and round(tot.pct(0.95), 1),
@@ -614,7 +616,7 @@ class Gateway:
     def routes_view(self) -> list[dict]:
         return [{"name": r.name, "strategy": r.strategy, "description": r.description,
                  "targets": [f"{t.provider}/{t.model}" for t in self.router.targets_for(r)],
-                 "fallback": [f"{t.provider}/{t.model}" for t in self.router._fallback_targets(r)]} for r in self.cfg.routes]
+                 "fallback": [f"{t.provider}/{t.model}" for t in self.router._fallback_targets(r)]} for r in self.cfg.routes if not r.hidden]
 
 
 async def _read_json(request: Request, max_bytes: int) -> dict:
@@ -673,7 +675,7 @@ def create_app(settings: Settings | None = None, cfg: GatewayConfig | None = Non
     @app.get("/v1/models")
     async def models(request: Request):
         await gw.authenticate(request.headers.get("authorization"))
-        return {"object": "list", "data": [{"id": r.name, "object": "model", "owned_by": "gateway"} for r in cfg.routes]}
+        return {"object": "list", "data": [{"id": r.name, "object": "model", "owned_by": "gateway"} for r in cfg.routes if not r.hidden]}
 
     # ---------------- ops
     @app.get("/healthz")

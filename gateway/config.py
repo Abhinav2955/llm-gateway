@@ -19,6 +19,7 @@ class ProviderCfg(BaseModel):
     first_byte_timeout: float = 20.0
     total_timeout: float = 60.0
     stream_usage: bool = True  # ask upstream to include usage in the final SSE chunk
+    hidden: bool = False  # internal/demo provider: omitted from the public stats page
     headers: dict[str, str] = Field(default_factory=dict)
 
 
@@ -41,6 +42,7 @@ class RouteCfg(BaseModel):
     adaptive_keywords: list[str] | None = None  # adaptive: extra/override regex fragments that mark a prompt complex
     adaptive_hedge: bool = True  # hedge delay = observed p95 of primary once enough samples exist
     cache: bool = True
+    hidden: bool = False  # internal/demo route: still callable by name, omitted from the public stats page and /v1/models
     verify: Literal["none", "agree"] = "none"  # cascade/adaptive: sample the small model twice, escalate if answers disagree
     verify_temperature: float = 0.7
     verify_similarity: float = 0.85

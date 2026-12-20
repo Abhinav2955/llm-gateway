@@ -3,75 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LLM Gateway — live</title>
+<title>LLM Gateway</title>
+<meta name="description" content="OpenAI-compatible LLM gateway with caching, smart routing and failover. Live demo.">
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#14171f;--mut:#667085;--line:#e4e7ec;--acc:#4f46e5;--ok:#12b76a;--warn:#f79009;--bad:#f04438}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#161b22;--fg:#e6edf3;--mut:#8b949e;--line:#262d36;--acc:#818cf8}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:1050px;margin:0 auto;padding:24px 16px 64px}h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.sub{color:var(--mut);margin:4px 0 20px}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.big{font-size:26px;font-weight:650}.lbl{color:var(--mut);font-size:12px}
-section{margin-top:22px}textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical}
-button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:9px 16px;font:inherit;cursor:pointer}button:disabled{opacity:.5}
+main{max-width:1050px;margin:0 auto;padding:28px 16px 64px}h1{font-size:24px;margin:0}
+h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+a{color:var(--acc)}.sub{color:var(--mut);margin:6px 0 4px;max-width:760px}.links{margin:0 0 6px;font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.big{font-size:24px;font-weight:650;line-height:1.25}.lbl{color:var(--mut);font-size:12.5px}
+.wide{grid-column:1/-1}section{margin-top:24px}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical}
+button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:9px 18px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:default}
 button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);padding:5px 10px;font-size:13px;margin:0 6px 6px 0}
-.chips span{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;margin:0 6px 6px 0;background:var(--bg);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips span{border-radius:999px;padding:2px 10px;font-size:12.5px;background:var(--bg);border:1px solid var(--line)}
 .hit{color:var(--ok);border-color:var(--ok)!important}.miss{color:var(--warn);border-color:var(--warn)!important}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;font-size:12.5px}
-.err{color:var(--bad)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}label{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600;font-size:12.5px}tr:last-child td{border-bottom:0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;font-size:12.5px;margin:0 0 8px}
+.err{color:var(--bad)}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}label{color:var(--mut);font-size:13px}
+.answer{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
 </style>
 </head>
 <body><main>
-<h1>LLM Gateway</h1>
-<p class="sub">OpenAI-compatible gateway with two-layer caching, hedged/fallback/cascade routing, circuit breakers, PII masking and live observability. Free-tier providers behind it.</p>
-
-<div class="grid" id="cards"></div>
+<header>
+  <h1>LLM Gateway</h1>
+  <p class="sub">One OpenAI-compatible endpoint in front of several AI providers. It answers repeated and similar questions from a cache, picks a suitable model for each request, and fails over when a provider has problems.</p>
+  <p class="links"><a href="https://github.com/Abhinav2955/llm-gateway" target="_blank" rel="noopener">Source on GitHub</a> · <a href="/docs">API docs</a></p>
+</header>
 
 <section class="card">
   <h2>Try it</h2>
   <div id="ex"></div>
-  <textarea id="prompt" maxlength="500" placeholder="Ask anything (max 500 chars). Then ask it again, or rephrase it, and watch the cache layer change.">What is the capital of France?</textarea>
-  <div class="row"><button id="go">Send</button><label><input type="checkbox" id="bypass"> skip cache</label><span id="busy" class="lbl"></span></div>
-  <div id="out" style="margin-top:12px"></div>
+  <textarea id="prompt" maxlength="500" aria-label="Your question" placeholder="Ask anything (max 500 characters). Then ask it again, or rephrase it, and watch the answer come from the cache.">What is the capital of France?</textarea>
+  <div class="row"><button id="go">Send</button><label><input type="checkbox" id="bypass"> skip the cache (force a fresh model call)</label><span id="busy" class="lbl" aria-live="polite"></span></div>
+  <div id="out" style="margin-top:12px" aria-live="polite"></div>
 </section>
 
-<section class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+<section>
+  <h2>Live statistics</h2>
+  <div class="grid" id="cards"></div>
+  <p class="lbl" id="since" style="margin:8px 2px 0"></p>
+</section>
+
+<section class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
   <div class="card"><h2>Providers</h2><table id="prov"></table></div>
   <div class="card"><h2>Routes</h2><table id="routes"></table></div>
 </section>
 
 <section class="card"><h2>Use it from your code</h2>
-<pre>curl -s $HOST/v1/chat/completions \
-  -H "Authorization: Bearer $GATEWAY_KEY" -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'</pre>
-<div class="lbl">Response headers: x-gateway-cache (exact|semantic|coalesced|miss), x-gateway-provider, x-gateway-latency-ms, x-gateway-cost-usd. Metrics: /metrics · Docs: /docs</div></section>
+<pre id="curl"></pre>
+<div class="lbl">API access needs a key (ask the site owner); the box above works without one. Each response carries headers showing how it was served: <code>x-gateway-cache</code> (exact, semantic, coalesced or miss), <code>x-gateway-provider</code>, <code>x-gateway-latency-ms</code> and <code>x-gateway-cost-usd</code>.</div></section>
 </main>
 <script>
-const $=s=>document.querySelector(s), fmt=(v,d=0)=>v==null?'–':Number(v).toLocaleString(undefined,{maximumFractionDigits:d});
-const EX=["What is the capital of France?","Tell me France's capital city","What is the capital of Germany?","Explain what a circuit breaker does, in one sentence."];
-$('#ex').innerHTML=EX.map(t=>`<button class="ghost" data-t="${t}">${t}</button>`).join('');
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=0)=>Number(v).toLocaleString(undefined,{maximumFractionDigits:d});
+const ms=v=>(v<10?Number(v).toFixed(1):Math.round(v))+' ms';
+const money=v=>'$'+Number(v).toFixed(v<0.01?5:3);
+const dur=s=>s<90?Math.round(s)+' s':s<5400?Math.round(s/60)+' min':(s/3600).toFixed(1)+' h';
+const modelName=t=>{const i=t.indexOf('/');return i<0?t:t.slice(0,i)+' · '+t.slice(i+1).split('/').pop()};
+const STATUS={closed:['healthy','var(--ok)'],half_open:['recovering','var(--warn)'],open:['paused','var(--bad)']};
+const STRATEGY={fallback:'Tries each model in order until one answers',hedge:'Races two providers to cut waiting time',cascade:'Small model first, escalates to a larger one if needed',adaptive:'Picks a small or large model by prompt complexity'};
+const FRIENDLY={all_providers_failed:'The AI providers are busy right now (free-tier limits). Please try again in a minute.',demo_limit:'You have reached the demo limit for now. Please try again later.',rate_limit_exceeded:'Too many requests. Please wait a moment and try again.',budget_exceeded:'The demo has reached its daily limit. Please try again tomorrow.'};
+const CACHE_LABEL={miss:'fresh answer from the model',exact:'cache hit (same question)',semantic:'cache hit (similar question)',coalesced:'shared with an identical request in flight'};
+const card=(t,v,s)=>`<div class="card"><div class="lbl">${t}</div><div class="big">${v}</div><div class="lbl">${s||''}</div></div>`;
+
+const EX=["What is the capital of France?","Tell me France's capital city","What is the capital of Germany?","Explain what a cache is, in one sentence."];
+$('#ex').innerHTML=EX.map(t=>`<button class="ghost" data-t="${esc(t)}">${esc(t)}</button>`).join('');
 $('#ex').onclick=e=>{if(e.target.dataset.t)$('#prompt').value=e.target.dataset.t};
-const dot=s=>`<span class="dot" style="background:${s==='closed'?'var(--ok)':s==='open'?'var(--bad)':'var(--warn)'}"></span>`;
-async function stats(){try{const s=await (await fetch('/public/stats')).json();
- const L=s.latency_ms;
- $('#cards').innerHTML=[
-  ['Requests',fmt(s.requests),`${fmt(s.errors)} errors`],
-  ['Cache hit rate',(s.cache.hit_rate*100).toFixed(1)+'%',`exact ${s.cache.exact} · semantic ${s.cache.semantic} · coalesced ${s.cache.coalesced}`],
-  ['Latency p50 (hit / miss)',`${fmt(L.hit_p50,1)} / ${fmt(L.miss_p50)} ms`,`p95 ${fmt(L.hit_p95,1)} / ${fmt(L.miss_p95)} ms`],
-  ['Gateway overhead p95',fmt(L.gateway_overhead_p95,2)+' ms','excl. upstream time'],
-  ['Cost avoided by cache','$'+fmt(s.cost_avoided_usd,5),`spent $${fmt(s.cost_usd,5)} (accounting prices)`],
-  ['Resilience',`${s.fallback_served} failovers`,`${s.hedge_wins} hedge wins`]
- ].map(c=>`<div class="card"><div class="lbl">${c[0]}</div><div class="big">${c[1]}</div><div class="lbl">${c[2]}</div></div>`).join('');
- $('#prov').innerHTML='<tr><th>name</th><th>breaker</th><th>p50</th><th>p95</th></tr>'+Object.entries(s.providers).map(([n,p])=>
-  `<tr><td>${n}${p.configured?'':' <span class="lbl">(no key)</span>'}${(p.rate_limited||[]).map(x=>'<br><span class="lbl">rate-limited: '+x.model+' ('+x.retry_in_s+'s)</span>').join('')}</td><td>${dot(p.breaker)}${p.breaker}</td><td>${fmt(p.p50_ms)}</td><td>${fmt(p.p95_ms)}</td></tr>`).join('');
- $('#routes').innerHTML='<tr><th>route</th><th>strategy</th><th>targets</th></tr>'+s.routes.map(r=>`<tr><td><b>${r.name}</b></td><td>${r.strategy}</td><td class="lbl">${r.targets.join('<br>')||'—'}${(r.fallback||[]).length?'<br><i>backup: '+r.fallback.join(', ')+'</i>':''}</td></tr>`).join('');
+$('#curl').textContent=`curl -s ${location.origin}/v1/chat/completions \\\n  -H "Authorization: Bearer YOUR_KEY" -H "Content-Type: application/json" \\\n  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'`;
+
+async function stats(){try{
+ const s=await (await fetch('/public/stats')).json(),L=s.latency_ms,c=s.cache,cards=[];
+ if(!s.requests){
+  $('#cards').innerHTML='<div class="card wide"><div class="big">No requests yet</div><div class="lbl">Statistics start from zero whenever the free server restarts. Send a question above to see live numbers.</div></div>';
+ }else{
+  cards.push(card('Requests served',num(s.requests),s.errors?`${num(s.errors)} failed`:'none failed'));
+  const parts=[['exact',c.exact],['similar',c.semantic],['shared',c.coalesced]].filter(p=>p[1]>0).map(p=>`${p[0]} ${p[1]}`);
+  cards.push(card('Answered from cache',(c.hit_rate*100).toFixed(0)+'%',parts.join(' · ')||'no cache hits yet'));
+  const rt=[L.hit_p50!=null?`cache hit ${ms(L.hit_p50)}`:null,L.miss_p50!=null?`model call ${ms(L.miss_p50)}`:null].filter(Boolean);
+  if(rt.length)cards.push(card('Typical response time',rt.join('<br>'),'median'));
+  if(L.gateway_overhead_p95!=null)cards.push(card('Gateway overhead',ms(L.gateway_overhead_p95),'95th percentile, excluding provider time'));
+  cards.push(card('Cost avoided by cache',money(s.cost_avoided_usd),`out of ${money(s.cost_usd+s.cost_avoided_usd)} at paid-equivalent prices`));
+  if(s.fallback_served||s.hedge_wins)cards.push(card('Resilience',`${num(s.fallback_served)} failovers`,`${num(s.hedge_wins)} hedged requests won`));
+  $('#cards').innerHTML=cards.join('');
+ }
+ $('#since').textContent=`Counters cover the last ${dur(s.uptime_s)} since the server started. Refreshes every 5 seconds.`;
+ const provs=Object.entries(s.providers).filter(([n,p])=>p.configured);
+ $('#prov').innerHTML=provs.length?'<tr><th>Provider</th><th>Status</th><th>Median latency</th></tr>'+provs.map(([n,p])=>{
+  const st=STATUS[p.breaker]||['unknown','var(--mut)'];
+  const paused=(p.rate_limited||[]).map(x=>`<br><span class="lbl">${esc(x.model.split('/').pop())} paused for ${x.retry_in_s}s (rate limit)</span>`).join('');
+  return `<tr><td><b>${esc(n)}</b>${paused}</td><td><span class="dot" style="background:${st[1]}"></span>${st[0]}</td><td>${p.p50_ms!=null?ms(p.p50_ms):'<span class="lbl">no calls yet</span>'}</td></tr>`}).join(''):'<tr><td class="lbl">No providers configured.</td></tr>';
+ const routes=s.routes.filter(r=>r.targets.length);
+ $('#routes').innerHTML=routes.length?'<tr><th>Route</th><th>What it does</th><th>Models</th></tr>'+routes.map(r=>
+  `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.description||STRATEGY[r.strategy]||r.strategy)}</td><td class="lbl">${r.targets.map(t=>esc(modelName(t))).join('<br>')}${(r.fallback||[]).length?'<br><i>backup: '+r.fallback.map(t=>esc(modelName(t))).join(', ')+'</i>':''}</td></tr>`).join(''):'<tr><td class="lbl">No routes available.</td></tr>';
 }catch(e){}}
+
 $('#go').onclick=async()=>{const b=$('#go');b.disabled=true;$('#busy').textContent='thinking…';const t0=performance.now();
- try{const r=await fetch('/demo/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:$('#prompt').value,bypass_cache:$('#bypass').checked})});
+ try{
+  const r=await fetch('/demo/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:$('#prompt').value,bypass_cache:$('#bypass').checked})});
   const d=await r.json(),rt=performance.now()-t0;
-  if(!r.ok){$('#out').innerHTML=`<div class="err">${d.error?.message||'error'}</div>`;return}
-  const hit=d.cache!=='miss';
-  $('#out').innerHTML=`<div class="chips"><span class="${hit?'hit':'miss'}">cache: ${d.cache}${d.similarity?' ('+d.similarity+')':''}</span><span>gateway ${d.latency_ms} ms</span><span>round-trip ${rt.toFixed(0)} ms</span><span>${d.provider||'cache'} / ${d.model||''}</span><span>tokens ${d.tokens.prompt}+${d.tokens.completion}</span><span>cost $${d.cost_usd}</span>${d.fallbacks!=='0'?`<span>failovers ${d.fallbacks}</span>`:''}</div><div class="card" style="white-space:pre-wrap">${d.answer.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</div>`;
- }catch(e){$('#out').innerHTML='<div class="err">request failed</div>'}finally{b.disabled=false;$('#busy').textContent='';stats()}};
+  if(!r.ok){const code=d.error&&d.error.code;$('#out').innerHTML=`<div class="err">${esc(FRIENDLY[code]||(d.error&&d.error.message)||'Something went wrong. Please try again.')}</div>`;return}
+  const hit=d.cache!=='miss',chips=[];
+  const sim=d.similarity?` (${Math.round(parseFloat(d.similarity)*100)}% match)`:'';
+  chips.push(`<span class="${hit?'hit':'miss'}">${esc(CACHE_LABEL[d.cache]||d.cache)}${d.cache==='semantic'?sim:''}</span>`);
+  chips.push(`<span>gateway ${Math.round(parseFloat(d.latency_ms))} ms</span><span>round trip ${Math.round(rt)} ms</span>`);
+  if(d.provider&&d.model)chips.push(`<span>${esc(d.provider)} · ${esc(String(d.model).split('/').pop())}</span>`);
+  if(d.tokens&&d.tokens.prompt!=null)chips.push(`<span>${d.tokens.prompt} in / ${d.tokens.completion} out tokens</span>`);
+  const cost=parseFloat(d.cost_usd);chips.push(`<span>${cost>0?'est. cost $'+cost.toFixed(6):'no model cost'}</span>`);
+  if(d.route)chips.push(`<span>route: ${esc(d.route)}</span>`);
+  if(d.fallbacks&&d.fallbacks!=='0')chips.push('<span>a failover was used</span>');
+  $('#out').innerHTML=`<div class="chips">${chips.join('')}</div><div class="answer">${esc(d.answer)}</div>`;
+ }catch(e){$('#out').innerHTML='<div class="err">Could not reach the server. Please try again.</div>'}
+ finally{b.disabled=false;$('#busy').textContent='';stats()}};
 stats();setInterval(stats,5000);
 </script></body></html>

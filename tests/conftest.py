@@ -6,7 +6,8 @@ from gateway.config import GatewayConfig, Settings
 from gateway.mock_upstream import create_mock_app
 
 BASE = {
-    "providers": [{"name": "mock", "base_url": "http://mock/v1"}, {"name": "mock2", "base_url": "http://mock/v1"}],
+    "providers": [{"name": "mock", "base_url": "http://mock/v1"}, {"name": "mock2", "base_url": "http://mock/v1"},
+                  {"name": "internal", "base_url": "http://mock/v1", "hidden": True}],
     "routes": [
         {"name": "fast", "targets": [{"provider": "mock", "model": "mock", "price_in": 1, "price_out": 2}]},
         {"name": "resilient", "targets": [{"provider": "mock", "model": "mock-fail-500"}, {"provider": "mock2", "model": "mock", "price_in": 1, "price_out": 2}]},
@@ -41,6 +42,7 @@ BASE = {
         {"name": "ratelimited", "targets": [{"provider": "mock", "model": "mock-fail-429-ra-120"}, {"provider": "mock", "model": "mock"}]},
         {"name": "ratelimited_short", "targets": [{"provider": "mock", "model": "mock-fail-429-ra-1"}, {"provider": "mock", "model": "mock"}]},
         {"name": "ratelimited_plain", "targets": [{"provider": "mock", "model": "mock-fail-429"}, {"provider": "mock", "model": "mock"}]},
+        {"name": "internal_demo", "hidden": True, "targets": [{"provider": "internal", "model": "mock"}]},
         {"name": "slow", "targets": [{"provider": "mock", "model": "mock-slow-300"}]},
     ],
     "cache": {"semantic_threshold": 0.8},

@@ -15,6 +15,4 @@ services:
       - {key: BOOTSTRAP_KEY, sync: false}   # your own API key for the public endpoint, e.g. gw_<random>
       - {key: ADMIN_KEY, sync: false}
       - {key: GROQ_API_KEY, sync: false}
-      - {key: CEREBRAS_API_KEY, sync: false}
       - {key: GEMINI_API_KEY, sync: false}
-      - {key: OPENROUTER_API_KEY, sync: false}
