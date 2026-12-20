@@ -14,7 +14,7 @@ flowchart LR
   S -- hit --> R
   S -- miss --> F[Singleflight]
   F --> RT[Router: fallback / hedge / cascade<br/>circuit breakers, retry budget]
-  RT --> P1[Groq] & P2[Cerebras] & P3[Gemini] & P4[OpenRouter]
+  RT --> P1[Groq] & P2[Gemini] & P3[Any OpenAI-compatible provider]
   RT --> R
   R --> U[(Usage log: Postgres)]
   R --> M[Prometheus / OTel traces]
@@ -52,7 +52,7 @@ Works with the OpenAI SDK: `OpenAI(base_url="http://localhost:8080/v1", api_key=
 
 ## Deploy (free, no card): Render + Neon
 1. **Neon**: create a project → copy the connection string (`postgresql://…?sslmode=require`).
-2. **Provider keys** (any subset): Groq, Cerebras, Google AI Studio (Gemini), OpenRouter. Verify the model IDs in `config/gateway.yaml` against each provider's docs — they drift.
+2. **Provider keys** (any subset): Groq and Google AI Studio (Gemini); other OpenAI-compatible providers can be added in `config/gateway.yaml`. Verify the model IDs in `config/gateway.yaml` against each provider's docs — they drift.
 3. Push this repo to GitHub → Render → **New → Blueprint** → select the repo (`render.yaml`).
 4. Set env vars in Render: `DATABASE_URL`, `BOOTSTRAP_KEY` (`gw_` + long random string), `ADMIN_KEY`, and the provider keys.
 5. Open the service URL. Check `/public/stats`: `providers[*].configured` should be true for the keys you set; `config.embedder_active` and `peak_rss_mb` tell you whether the embedding model fits in the 512 MB instance. If it OOMs, set `EMBEDDER=hash`.
