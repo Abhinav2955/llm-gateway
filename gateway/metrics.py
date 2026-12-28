@@ -33,6 +33,7 @@ class Metrics:
         self.breaker = Gauge("gateway_breaker_state", "0 closed, 1 half-open, 2 open", ["provider"], registry=r)
         self.limited = PCounter("gateway_rate_limited_total", "Rejected by limiter/budget", ["reason"], registry=r)
         self.pii = PCounter("gateway_pii_masked_total", "PII spans masked", ["type"], registry=r)
+        self.embed = Histogram("gateway_embed_seconds", "Semantic-cache embedding time per lookup", buckets=_FAST + (1, 2.5, 5), registry=r)
         self.coalesced = PCounter("gateway_coalesced_total", "Requests served by joining an in-flight identical request", registry=r)
 
     def render(self) -> bytes:
@@ -59,6 +60,7 @@ class LiveStats:
         self.fallbacks = self.hedge_wins = 0
         self.lat: dict[str, deque] = {k: deque(maxlen=1000) for k in ("hit", "miss")}
         self.overhead: deque = deque(maxlen=1000)
+        self.embed: deque = deque(maxlen=1000)
         self.recent: deque = deque(maxlen=20)
 
     def record(self, ev: dict) -> None:
@@ -78,6 +80,9 @@ class LiveStats:
             if ev.get("clean", True):
                 self.overhead.append(ev["overhead_ms"])
 
+    def record_embed(self, ms: float) -> None:
+        self.embed.append(ms)
+
     def snapshot(self) -> dict:
         hits = self.layers["exact"] + self.layers["semantic"] + self.layers["coalesced"]
         ok = max(1, self.total - self.errors)
@@ -90,6 +95,7 @@ class LiveStats:
                 "hit_p50": _pct(self.lat["hit"], 0.5), "hit_p95": _pct(self.lat["hit"], 0.95),
                 "miss_p50": _pct(self.lat["miss"], 0.5), "miss_p95": _pct(self.lat["miss"], 0.95),
                 "gateway_overhead_p50": _pct(self.overhead, 0.5), "gateway_overhead_p95": _pct(self.overhead, 0.95),
+                "embed_p50": _pct(self.embed, 0.5),
             },
             "tokens": {"prompt": self.tokens_in, "completion": self.tokens_out},
             "cost_usd": round(self.cost, 6),

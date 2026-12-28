@@ -408,7 +408,11 @@ class Gateway:
                 if sem_text:
                     try:
                         sem_part = semantic_partition(ctx.tenant, route.name, req)
+                        t_emb = time.perf_counter()
                         r = await self.sem.lookup(sem_part, sem_text)
+                        emb_ms = (time.perf_counter() - t_emb) * 1000
+                        self.metrics.embed.observe(emb_ms / 1000)
+                        self.stats.record_embed(emb_ms)
                         sem_emb, sim = r.embedding, r.similarity
                         if r.entry and self._fits(r.entry, req):
                             self.metrics.cache_events.labels("semantic", "hit").inc()

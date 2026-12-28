@@ -15,6 +15,8 @@ a{color:var(--acc)}.sub{color:var(--mut);margin:6px 0 4px;max-width:760px}.links
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.big{font-size:24px;font-weight:650;line-height:1.25}.lbl{color:var(--mut);font-size:12.5px}
 .wide{grid-column:1/-1}section{margin-top:24px}
+.two{display:grid;gap:12px;grid-template-columns:1fr 2fr;align-items:start}@media(max-width:860px){.two{grid-template-columns:1fr}}
+.m{white-space:nowrap;display:block}code{font-size:12.5px}
 textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical}
 button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:9px 18px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:default}
 button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);padding:5px 10px;font-size:13px;margin:0 6px 6px 0}
@@ -47,7 +49,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 8px;b
   <p class="lbl" id="since" style="margin:8px 2px 0"></p>
 </section>
 
-<section class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+<section class="two">
   <div class="card"><h2>Providers</h2><table id="prov"></table></div>
   <div class="card"><h2>Routes</h2><table id="routes"></table></div>
 </section>
@@ -61,6 +63,7 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>Number(v).toLocaleString(undefined,{maximumFractionDigits:d});
 const ms=v=>(v<10?Number(v).toFixed(1):Math.round(v))+' ms';
+const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
 const money=v=>'$'+Number(v).toFixed(v<0.01?5:3);
 const dur=s=>s<90?Math.round(s)+' s':s<5400?Math.round(s/60)+' min':(s/3600).toFixed(1)+' h';
 const modelName=t=>{const i=t.indexOf('/');return i<0?t:t.slice(0,i)+' · '+t.slice(i+1).split('/').pop()};
@@ -83,14 +86,14 @@ async function stats(){try{
   cards.push(card('Requests served',num(s.requests),s.errors?`${num(s.errors)} failed`:'none failed'));
   const parts=[['exact',c.exact],['similar',c.semantic],['shared',c.coalesced]].filter(p=>p[1]>0).map(p=>`${p[0]} ${p[1]}`);
   cards.push(card('Answered from cache',(c.hit_rate*100).toFixed(0)+'%',parts.join(' · ')||'no cache hits yet'));
-  const rt=[L.hit_p50!=null?`cache hit ${ms(L.hit_p50)}`:null,L.miss_p50!=null?`model call ${ms(L.miss_p50)}`:null].filter(Boolean);
-  if(rt.length)cards.push(card('Typical response time',rt.join('<br>'),'median'));
-  if(L.gateway_overhead_p95!=null)cards.push(card('Gateway overhead',ms(L.gateway_overhead_p95),'95th percentile, excluding provider time'));
+  if(L.miss_p50!=null)cards.push(card('Typical response time',ms(L.miss_p50),'median for a model call'+(L.hit_p50!=null?` · cache hit ${ms(L.hit_p50)}`:'')));
+  else if(L.hit_p50!=null)cards.push(card('Typical response time',ms(L.hit_p50),'median, answered from cache'));
+  if(L.gateway_overhead_p95!=null)cards.push(card('Gateway overhead',ms(L.gateway_overhead_p95),'95th percentile, excluding provider time'+(L.embed_p50!=null?`<br>similarity check: ${ms(L.embed_p50)} median`:'')));
   cards.push(card('Cost avoided by cache',money(s.cost_avoided_usd),`out of ${money(s.cost_usd+s.cost_avoided_usd)} at paid-equivalent prices`));
   if(s.fallback_served||s.hedge_wins)cards.push(card('Resilience',`${num(s.fallback_served)} failovers`,`${num(s.hedge_wins)} hedged requests won`));
   $('#cards').innerHTML=cards.join('');
  }
- $('#since').textContent=`Counters cover the last ${dur(s.uptime_s)} since the server started. Refreshes every 5 seconds.`;
+ $('#since').textContent=`Counters cover the ${dur(s.uptime_s)} since the server last started. Refreshes every 5 seconds.`;
  const provs=Object.entries(s.providers).filter(([n,p])=>p.configured);
  $('#prov').innerHTML=provs.length?'<tr><th>Provider</th><th>Status</th><th>Median latency</th></tr>'+provs.map(([n,p])=>{
   const st=STATUS[p.breaker]||['unknown','var(--mut)'];
@@ -98,7 +101,7 @@ async function stats(){try{
   return `<tr><td><b>${esc(n)}</b>${paused}</td><td><span class="dot" style="background:${st[1]}"></span>${st[0]}</td><td>${p.p50_ms!=null?ms(p.p50_ms):'<span class="lbl">no calls yet</span>'}</td></tr>`}).join(''):'<tr><td class="lbl">No providers configured.</td></tr>';
  const routes=s.routes.filter(r=>r.targets.length);
  $('#routes').innerHTML=routes.length?'<tr><th>Route</th><th>What it does</th><th>Models</th></tr>'+routes.map(r=>
-  `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.description||STRATEGY[r.strategy]||r.strategy)}</td><td class="lbl">${r.targets.map(t=>esc(modelName(t))).join('<br>')}${(r.fallback||[]).length?'<br><i>backup: '+r.fallback.map(t=>esc(modelName(t))).join(', ')+'</i>':''}</td></tr>`).join(''):'<tr><td class="lbl">No routes available.</td></tr>';
+  `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.description||STRATEGY[r.strategy]||r.strategy)}</td><td class="lbl">${r.targets.map(t=>`<span class="m">${esc(modelName(t))}</span>`).join('')}${(r.fallback||[]).length?'<span class="m"><i>backup: '+r.fallback.map(t=>esc(modelName(t))).join(', ')+'</i></span>':''}</td></tr>`).join(''):'<tr><td class="lbl">No routes available.</td></tr>';
 }catch(e){}}
 
 $('#go').onclick=async()=>{const b=$('#go');b.disabled=true;$('#busy').textContent='thinking…';const t0=performance.now();
@@ -115,7 +118,7 @@ $('#go').onclick=async()=>{const b=$('#go');b.disabled=true;$('#busy').textConte
   const cost=parseFloat(d.cost_usd);chips.push(`<span>${cost>0?'est. cost $'+cost.toFixed(6):'no model cost'}</span>`);
   if(d.route)chips.push(`<span>route: ${esc(d.route)}</span>`);
   if(d.fallbacks&&d.fallbacks!=='0')chips.push('<span>a failover was used</span>');
-  $('#out').innerHTML=`<div class="chips">${chips.join('')}</div><div class="answer">${esc(d.answer)}</div>`;
+  $('#out').innerHTML=`<div class="chips">${chips.join('')}</div><div class="answer">${md(d.answer)}</div>`;
  }catch(e){$('#out').innerHTML='<div class="err">Could not reach the server. Please try again.</div>'}
  finally{b.disabled=false;$('#busy').textContent='';stats()}};
 stats();setInterval(stats,5000);

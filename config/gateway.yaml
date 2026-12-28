@@ -11,14 +11,14 @@ routes:
   - name: fast            # latency-first: hedge the primary against a second provider
     strategy: hedge
     hedge_after_ms: 1200
-    description: "Small model, hedged across providers for tail latency"
+    description: "Fastest: a small model, with a second provider racing it to cut waiting time"
     targets:
       - {provider: groq,     model: openai/gpt-oss-20b, price_in: 0.05, price_out: 0.08}
       - {provider: gemini,   model: gemini-3.5-flash-lite, price_in: 0.10, price_out: 0.40}
 
   - name: smart           # quality-first: plain failover chain
     strategy: fallback
-    description: "Large model with provider failover"
+    description: "Best quality: a large model, with another provider as backup"
     targets:
       - {provider: groq,       model: openai/gpt-oss-120b, price_in: 0.59, price_out: 0.79}
       - {provider: gemini,     model: gemini-3.5-flash-lite, price_in: 0.10, price_out: 0.40}
@@ -27,7 +27,7 @@ routes:
     strategy: cascade
     fallback:               # backup pool: used only when every Groq target fails (free-tier limits are 100 req/day)
       - {provider: gemini, model: gemini-3.5-flash-lite, price_in: 0.10, price_out: 0.40}
-    description: "Cheap model first; escalates to the large model on empty/truncated/unsure answers"
+    description: "Saves cost: starts with a small model and moves to the large one only if the answer looks weak"
     targets:
       - {provider: groq, model: openai/gpt-oss-20b,    price_in: 0.05, price_out: 0.08}
       - {provider: groq, model: openai/gpt-oss-120b, price_in: 0.59, price_out: 0.79}
@@ -44,7 +44,7 @@ routes:
     strategy: adaptive
     fallback:               # backup pool: used only when every Groq target fails (free-tier limits are 100 req/day)
       - {provider: gemini, model: gemini-3.5-flash-lite, price_in: 0.10, price_out: 0.40}
-    description: "Classifies the prompt up front: simple -> small model (escalates if the answer is weak); complex -> large model"
+    description: "Chooses by question: simple ones go to a small model, complex ones straight to the large model"
     targets:
       - {provider: groq, model: openai/gpt-oss-20b,  price_in: 0.075, price_out: 0.30}
       - {provider: groq, model: openai/gpt-oss-120b, price_in: 0.15,  price_out: 0.60}
