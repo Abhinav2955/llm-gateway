@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import random
 import re
 from dataclasses import dataclass, field
@@ -17,6 +18,8 @@ from .config import GatewayConfig, RouteCfg, TargetCfg
 from .metrics import Metrics
 from .providers import ProviderClient, StreamHandle, UpstreamError
 from .verify import answers_agree
+
+log = logging.getLogger("gateway.router")
 
 
 class AllUpstreamsFailed(Exception):
@@ -178,6 +181,7 @@ class Router:
             elif e.status == 429:  # a rate limit is about this model's quota, not the provider's health
                 br.release()
                 mbr.failure(e.retry_after)
+                log.warning("rate limited by %s/%s (retry-after=%s s)", target.provider, target.model, e.retry_after)
             else:
                 mbr.release()
                 br.failure()

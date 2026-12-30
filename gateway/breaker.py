@@ -15,6 +15,7 @@ class CircuitBreaker:
         self._opened_at = 0.0
         self._probe = False
         self._cooldown_override: float | None = None
+        self.last_retry_after: float | None = None  # most recent Retry-After seen (for observability)
 
     @property
     def _cooldown(self) -> float:
@@ -51,6 +52,7 @@ class CircuitBreaker:
         now = self.clock()
         self._probe = False
         if retry_after:
+            self.last_retry_after = retry_after
             self.state, self._opened_at, self._cooldown_override = OPEN, now, min(max(retry_after, 1.0), 900.0)
             return
         if self.state == HALF_OPEN:

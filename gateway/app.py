@@ -130,6 +130,12 @@ class Gateway:
             log.warning("database init failed (%s); running degraded, will retry", e)
             self._db_task = asyncio.create_task(self._db_retry())
         self.recorder.start()
+        if self.sem is not None:  # warm the embedder so the first visitor after a restart does not pay for it
+            try:
+                for _ in range(2):
+                    await self.sem.embedder.embed("warm up the similarity check")
+            except Exception as e:  # noqa: BLE001
+                log.warning("embedder warm-up failed: %s", e)
         if self.persist:
             self._persist_task = asyncio.create_task(self._persist_loop())
 
@@ -613,8 +619,8 @@ class Gateway:
             out[n] = {"configured": p.configured, "breaker": self.router.breakers[n].state,
                       "p50_ms": tot.pct(0.5) and round(tot.pct(0.5), 1), "p95_ms": tot.pct(0.95) and round(tot.pct(0.95), 1),
                       "ttft_p50_ms": tt.pct(0.5) and round(tt.pct(0.5), 1), "samples": len(tot) + len(tt),
-                      "rate_limited": [{"model": m, "retry_in_s": int(b.retry_in())} for (pn, m), b in self.router.model_breakers.items()
-                                       if pn == n and b.state == "open"]}
+                      "rate_limited": [{"model": m, "retry_in_s": int(b.retry_in()), "retry_after_s": b.last_retry_after}
+                                       for (pn, m), b in self.router.model_breakers.items() if pn == n and b.retry_in() > 0]}
         return out
 
     def routes_view(self) -> list[dict]:
