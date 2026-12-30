@@ -43,6 +43,8 @@ BASE = {
         {"name": "ratelimited_short", "targets": [{"provider": "mock", "model": "mock-fail-429-ra-1"}, {"provider": "mock", "model": "mock"}]},
         {"name": "ratelimited_plain", "targets": [{"provider": "mock", "model": "mock-fail-429"}, {"provider": "mock", "model": "mock"}]},
         {"name": "internal_demo", "hidden": True, "targets": [{"provider": "internal", "model": "mock"}]},
+        {"name": "effort", "targets": [{"provider": "mock", "model": "mock", "params": {"reasoning_effort": "low"}},
+                                        {"provider": "mock2", "model": "mock-large"}]},
         {"name": "slow", "targets": [{"provider": "mock", "model": "mock-slow-300"}]},
     ],
     "cache": {"semantic_threshold": 0.8},

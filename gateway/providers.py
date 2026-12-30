@@ -99,7 +99,7 @@ class ProviderClient:
         self.client = client
 
     def _payload(self, target: TargetCfg, req: dict, stream: bool) -> dict:
-        p = dict(req)
+        p = {**target.params, **req}  # per-target defaults, overridden by whatever the client sent
         p["model"], p["stream"] = target.model, stream
         if stream and self.cfg.stream_usage:
             p["stream_options"] = {"include_usage": True}

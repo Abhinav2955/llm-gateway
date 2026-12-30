@@ -102,7 +102,7 @@ def _h(obj: Any) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
-_SAMPLING = ("temperature", "top_p", "max_tokens", "max_completion_tokens", "stop", "response_format", "seed", "tools", "tool_choice")
+_SAMPLING = ("temperature", "top_p", "max_tokens", "max_completion_tokens", "stop", "response_format", "seed", "tools", "tool_choice", "reasoning_effort")
 
 
 def exact_key(tenant: str, route: str, req: dict) -> str:
@@ -117,7 +117,7 @@ def semantic_partition(tenant: str, route: str, req: dict) -> str:
     t = req.get("temperature")
     return _h({
         "t": tenant, "r": route, "sys": _system_text(req), "temp": None if t is None else round(float(t), 1),
-        "top_p": req.get("top_p"), "rf": req.get("response_format"), "stop": req.get("stop"),
+        "top_p": req.get("top_p"), "re": req.get("reasoning_effort"), "rf": req.get("response_format"), "stop": req.get("stop"),
     })
 
 

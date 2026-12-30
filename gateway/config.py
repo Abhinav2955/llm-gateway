@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -30,6 +30,8 @@ class TargetCfg(BaseModel):
     # so cost/savings dashboards are meaningful; set 0 if you want literal cash cost.
     price_in: float = 0.0
     price_out: float = 0.0
+    # Default request parameters for this model (e.g. reasoning_effort: low). A client's own value for the same key wins.
+    params: dict[str, Any] = Field(default_factory=dict)
 
 
 class RouteCfg(BaseModel):
