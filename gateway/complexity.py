@@ -9,7 +9,13 @@ DEFAULT_KEYWORDS = [
     r"step[ -]by[ -]step", r"prove\b", r"proof\b", r"derive\b", r"analy", r"compare and contrast", r"trade-?offs?\b",
     r"architecture\b", r"design an?\b", r"implement", r"refactor", r"debug", r"algorithm", r"optimi", r"essay\b",
     r"in[ -]depth", r"in detail", r"comprehensive", r"puzzle\b", r"riddle\b", r"reason through", r"explain why",
-    r"pros and cons", r"evaluate\b", r"critique\b", r"write (?:a|an|the) [\w\- ]{0,20}(?:function|program|script|class|query)",
+    r"pros and cons", r"evaluate\b", r"critique\b",
+    # character-level string work: small models are unreliable at it (low reasoning effort makes it worse), and the
+    # answers look confident, so the cascade validator cannot catch them
+    r"revers(?:e|ing) (?:the |this |that |a |an )?(?:string|word|text|sentence|letters?)", r"backwards?\b", r"spell\b", r"anagram",
+    r"palindrome", r"how many (?:times|letters?|characters?|vowels?|consonants?|words?)",
+    r"count (?:the )?(?:number of )?(?:letters?|characters?|vowels?|consonants?|words?|occurrences?)",
+    r"letter ['\"]?\w['\"]? (?:appears?|occurs?)", r"write (?:a|an|the) [\w\- ]{0,20}(?:function|program|script|class|query)",
 ]
 _CODE = re.compile(r"```|\bdef \w+\(|\bclass \w+|#include|\bfunction\s*\(|=>\s*\{")
 
